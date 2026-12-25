@@ -1,0 +1,1750 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>F-MMS · 퍼스트클래스 독서실 회원관리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#233F6B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="F-MMS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 독서실 좌석표처럼 회원×교시 격자가 중심. 학생 탭 1개 + 관리자 탭 4개. 휴대폰 우선. */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --sunk:#E9EDF2; --line:#D3DAE3;
+  --ink:#141C28; --muted:#5A6676; --accent:#233F6B; --accent-ink:#FFFFFF; --accent-soft:#E1E8F3; --gold:#B58A2E;
+  --st-focus:#2F8A55; --st-focus-soft:#DDF0E3; --st-weak:#9A700A; --st-weak-soft:#F6ECCF;
+  --st-late:#6C45B0; --st-late-soft:#ECE4F8; --st-cafe:#85563A; --st-cafe-soft:#F1E6DD;
+  --st-away:#C2531C; --st-away-soft:#F9E1D3; --st-noshow:#BD2F28; --st-noshow-soft:#F7DAD8;
+  --st-excused:#5B6270; --st-excused-soft:#E4E6EA; --warn:#C2531C; --warn-soft:#FBE7DB; --good:#2F8A55; --good-soft:#DDF0E3;
+  --male:#2B5DB0; --male-soft:#E2EBF8; --female:#B8386F; --female-soft:#F8E1EB;
+  --f-display:"Do Hyeon","IBM Plex Sans KR",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E131B; --surface:#161D28; --sunk:#1D2633; --line:#2C3746;
+  --ink:#E6EAF0; --muted:#94A0B0; --accent:#8FB0E6; --accent-ink:#0D1626; --accent-soft:#1F2C42; --gold:#D9B265;
+  --st-focus:#5CC287; --st-focus-soft:#163A26; --st-weak:#E0B444; --st-weak-soft:#3A3014;
+  --st-late:#B394EE; --st-late-soft:#2D2443; --st-cafe:#D2A07E; --st-cafe-soft:#3A2A1F;
+  --st-away:#F08A55; --st-away-soft:#40241A; --st-noshow:#F07870; --st-noshow-soft:#43201E;
+  --st-excused:#A9B0BC; --st-excused-soft:#2A2F38; --warn:#F08A55; --warn-soft:#40241A; --good:#5CC287; --good-soft:#163A26; --male:#8DB3F2; --male-soft:#1C2B45; --female:#F08DB8; --female-soft:#43202F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E131B; --surface:#161D28; --sunk:#1D2633; --line:#2C3746;
+  --ink:#E6EAF0; --muted:#94A0B0; --accent:#8FB0E6; --accent-ink:#0D1626; --accent-soft:#1F2C42; --gold:#D9B265;
+  --st-focus:#5CC287; --st-focus-soft:#163A26; --st-weak:#E0B444; --st-weak-soft:#3A3014;
+  --st-late:#B394EE; --st-late-soft:#2D2443; --st-cafe:#D2A07E; --st-cafe-soft:#3A2A1F;
+  --st-away:#F08A55; --st-away-soft:#40241A; --st-noshow:#F07870; --st-noshow-soft:#43201E;
+  --st-excused:#A9B0BC; --st-excused-soft:#2A2F38; --warn:#F08A55; --warn-soft:#40241A; --good:#5CC287; --good-soft:#163A26; --male:#8DB3F2; --male-soft:#1C2B45; --female:#F08DB8; --female-soft:#43202F; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:12px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--f-display);font-size:17px;flex:none}
+.brand h1{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;line-height:1.1}
+.brand h1 small{display:block;font-family:var(--f-body);font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.brand .right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mode{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.mode i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.mode.demo i{background:var(--st-weak)}
+.who{font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 4px 4px 11px;display:inline-flex;align-items:center;gap:6px}
+.brand .right #whoHost{display:inline-flex;align-items:center;gap:6px}
+.hide-sm{} @media (max-width:520px){.hide-sm{display:none}.brand .right{gap:6px}.mode span{display:none}}
+.dashbtn{border-color:var(--accent);color:var(--accent);font-weight:700}
+.dashbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.iconbtn.gear[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.who button{border:0;background:var(--surface);color:var(--ink);border-radius:999px;font-size:12px;font-weight:600;padding:3px 9px;cursor:pointer}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{border:0;background:none;color:var(--muted);font:600 14px var(--f-body);padding:8px 11px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs .sep{width:1px;background:var(--line);margin:8px 6px 12px;flex:none}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.mrow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.view{display:flex;flex-direction:column;gap:16px;padding-top:16px}
+h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:15px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{background:var(--st-noshow);color:#fff;border-color:var(--st-noshow)}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=tel],input[type=password],input[type=time],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+textarea{width:100%;min-height:70px;resize:vertical}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.datebar{display:flex;align-items:center;gap:6px}
+.datebar .lab{font-weight:700;min-width:120px;text-align:center;font-variant-numeric:tabular-nums}
+.iconbtn{width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-size:16px}
+.notice{border-radius:10px;padding:12px 14px;font-size:14px;background:var(--accent-soft);color:var(--ink)}
+.notice.warn{background:var(--warn-soft)} .notice.done{background:var(--good-soft)}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:12px;padding:12px 14px;background:var(--accent);color:var(--accent-ink)}
+.banner span{flex:1 1 220px;min-width:0;font-weight:600}
+.banner .btn{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
+.banner.done{background:var(--good-soft);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:600;cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.done{color:var(--good)} .chip.miss{color:var(--warn)}
+.chip[aria-pressed="true"].done,.chip[aria-pressed="true"].miss{color:var(--bg)}
+.chip small{font-weight:500;opacity:.7;margin-left:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);color:var(--muted);padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button+button{border-left:1px solid var(--line)}
+.badge{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.badge.sp{background:var(--accent-soft);color:var(--accent)}
+.gb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;font-size:11px;font-weight:700;vertical-align:1px;margin-right:4px;flex:none}
+.gb.m{background:var(--male-soft);color:var(--male)} .gb.f{background:var(--female-soft);color:var(--female)}
+.chip[aria-pressed="true"] .gb{background:var(--bg)}
+.voice{font-size:12px;color:var(--muted);font-weight:500;margin:0}
+.grid tr.gh td{background:var(--sunk);font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:6px 12px}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad2{background:var(--st-noshow);color:#fff} .pill.acc{background:var(--accent-soft);color:var(--accent)} .pill.good{background:var(--good-soft);color:var(--good)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:40;max-width:calc(100% - 32px);text-align:center}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.kpi .v{font-family:var(--f-display);font-size:clamp(20px,5.4vw,26px);line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .v small{font-family:var(--f-body);font-size:12.5px;color:var(--muted);margin-left:3px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi.alert .v{color:var(--warn)}
+.prog{height:8px;background:var(--sunk);border-radius:4px;overflow:visible;position:relative}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.prog b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.grid{border-collapse:separate;border-spacing:0;width:100%}
+.grid th,.grid td{padding:5px;border-bottom:1px solid var(--line);text-align:center}
+.grid tr:last-child td{border-bottom:0}
+.grid thead th{font-size:12px;color:var(--muted);font-weight:600;background:var(--sunk)}
+.grid thead th .t{display:block;font-family:var(--f-mono);font-size:10.5px;font-weight:500}
+.grid thead th button{all:unset;cursor:pointer;display:block;width:100%}
+.grid thead th .t{line-height:1.25}
+.grid thead th.now{background:var(--accent);color:var(--accent-ink)}
+.grid thead th.now .t{color:var(--accent-ink)}
+.grid thead th .nowtag{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:1px}
+.grid td.now{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
+.grid tbody tr:last-child td.now{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent),inset 0 -2px 0 var(--accent)}
+.nowbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.nowbar .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:none}
+.nowbar .sub{font-weight:500}
+.grid th.name,.grid td.name{text-align:left;padding-left:12px;white-space:nowrap;font-weight:600;position:sticky;left:0;background:var(--surface);z-index:1}
+.grid thead th.name{background:var(--sunk)}
+.grid td.name small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.grid td.name .acts{display:flex;gap:0;margin-top:2px}
+.grid td.name .acts .btn{padding:2px 4px;font-size:12px}
+.pc{width:100%;min-width:46px;height:44px;border-radius:8px;border:1.5px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font-size:12.5px;font-weight:700;position:relative}
+.pc.in{border:0;background:var(--accent);color:var(--accent-ink)}
+.pc.part{border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent)}
+.pc.lock{cursor:default}
+.pc .adm{position:absolute;top:3px;right:4px;font-size:9px;font-weight:700;opacity:.85}
+.cell{position:relative;width:100%;min-width:50px;height:50px;border-radius:8px;border:1.5px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 2px}
+.cell .s{font-weight:500;font-size:10.5px;opacity:.85}
+.cell.off{border-color:transparent;color:var(--muted);opacity:.55;font-weight:500}
+.cell.plan{border-color:var(--muted);color:var(--ink);font-weight:600}
+.cell.miss{border:1.5px solid var(--warn);color:var(--warn);background:var(--warn-soft)}
+.cell.st{border:0;background:var(--cs);color:var(--c)}
+.cell .pm{position:absolute;top:4px;left:5px;font-size:9px;line-height:1;color:var(--accent)}
+.cell.st .pm{color:var(--c)}
+.cell .ph{position:absolute;top:2px;right:3px;font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+.mlist{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,auto);gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);border-radius:6px}
+.mrow:last-child{border-bottom:0}
+.mrow .nm{font-weight:700;min-width:0}
+.mrow .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.mrow .wk{font-size:13px;font-variant-numeric:tabular-nums;min-width:0}
+.mrow .wk small{display:block;color:var(--muted);font-size:11.5px}
+.mrow .cum{min-width:0;font-size:12.5px;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.mrow .flags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+@media (max-width:640px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow .flags{justify-content:flex-start}}
+.roster{display:flex;flex-wrap:wrap;gap:8px}
+.callbox{border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.callbox h3{color:var(--warn)}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;background:var(--surface);border-radius:10px;padding:10px 12px}
+.crow .nm{font-weight:700;min-width:0}
+.crow .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.crow .nums{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px}
+.num{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.num small{color:var(--muted);font-size:12px;font-weight:600}
+.num a{color:var(--ink);font-family:var(--f-mono);font-weight:500;text-decoration:none;user-select:all}
+.num .none{color:var(--muted);font-size:13px}
+.crow .acts{display:flex;gap:6px;align-items:center}
+.rchip{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;background:var(--surface);cursor:pointer;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.rchip i{font-style:normal;font-size:11.5px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--cs,var(--warn-soft));color:var(--c,var(--warn))}
+
+.scrim{position:fixed;inset:0;background:rgba(8,12,20,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:540px;border-radius:16px 16px 0 0;padding:18px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow:auto}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:16px}}
+.stgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.stgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stb{border:1.5px solid var(--line);border-radius:10px;padding:9px 4px;background:var(--surface);font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink);line-height:1.25}
+.stb small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
+.stb[aria-pressed="true"]{background:var(--cs);border-color:var(--c);color:var(--c)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+.check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-weight:600;flex-wrap:wrap}
+.check input{width:18px;height:18px;accent-color:var(--warn)}
+.pinbox{display:flex;flex-direction:column;gap:12px;text-align:center}
+.pinbox input{text-align:center;font-family:var(--f-mono);font-size:22px;letter-spacing:.3em}
+.err{color:var(--st-noshow);font-size:13px;margin:0}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:780px){.split{grid-template-columns:minmax(0,1fr)}}
+.chatbg{background:#B2C7D9;border-radius:12px;padding:14px;min-width:0}
+.chatbg .from{font-size:12px;color:#33414E;margin:0 0 6px 2px;font-weight:700}
+.msg{white-space:pre-wrap;font-size:14px;line-height:1.65;background:#FFFFFF;color:#191919;border-radius:4px 16px 16px 16px;padding:14px 16px;margin:0;font-family:var(--f-body);word-break:keep-all;overflow-wrap:anywhere;max-width:440px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.thumb{border:1px solid var(--line);border-radius:10px;padding:0;background:var(--sunk);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;text-align:left;color:var(--ink);font:inherit}
+.thumb img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--sunk)}
+.thumb span{font-size:11.5px;padding:5px 7px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb.up{display:grid;place-items:center;aspect-ratio:1/1;border:1.5px dashed var(--line);color:var(--muted);font-size:12.5px;font-weight:600}
+.wbars{display:flex;flex-direction:column;gap:6px}
+.wbar{display:grid;grid-template-columns:92px minmax(0,1fr) 86px;gap:10px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.wbar .lb{font-weight:700;white-space:nowrap;min-width:0}
+.wbar .lb small{white-space:normal}
+.wbar .lb small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.wbar .tr{position:relative;height:16px;background:var(--sunk);border-radius:5px}
+.wbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--accent)}
+.wbar .tr i.low{background:var(--warn)}
+.wbar .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.wbar .vv{text-align:right;color:var(--ink);font-weight:600}
+.wbar.cur .lb{color:var(--accent)}
+.stable{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.stable th,.stable td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.stable th:first-child,.stable td:first-child,.stable th:nth-child(2),.stable td:nth-child(2){text-align:left}
+.stable thead th{background:var(--sunk);color:var(--muted);font-weight:600;font-size:11.5px;position:sticky;top:0}
+.stable tr.cur td{background:var(--accent-soft)}
+.stable tr.sel td{box-shadow:inset 0 -2px 0 var(--accent);font-weight:700}
+.stable tbody tr:hover td{background:var(--sunk)}
+.stable tfoot td{font-weight:700;border-bottom:0;background:var(--sunk)}
+.stable td.bad{color:var(--warn);font-weight:700}
+.bigimg{display:block;max-width:100%;max-height:68vh;margin:0 auto;border-radius:10px;background:var(--sunk)}
+.cardimg{display:block;width:100%;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.encour{border-left:3px solid var(--gold);padding:4px 0 4px 12px;font-size:14px;color:var(--ink);font-weight:500}
+
+.slist{display:flex;flex-direction:column}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .nm{min-width:0;font-weight:600}
+.srow .nm small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .full{grid-column:1/-1}
+@media (max-width:480px){.form{grid-template-columns:minmax(0,1fr)}}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 132px 132px 34px;gap:8px;align-items:center}
+@media (max-width:440px){.prow{grid-template-columns:minmax(0,1fr) 88px 88px 30px}.prow input{padding:7px 5px}}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--warn-soft);border-radius:10px;padding:12px 14px}
+.hist{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+.htable{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+.htable th,.htable td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.htable th,.htable td{white-space:nowrap} .htable td:last-child{white-space:normal;min-width:140px}
+.htable thead th{background:var(--sunk);color:var(--muted);font-size:12px;font-weight:600}
+.htable tr.cur td{background:var(--good-soft)}
+.htable tfoot td{font-weight:700;border-bottom:0}
+.confirm span{flex:1 1 220px;min-width:0}
+@media (prefers-reduced-motion:no-preference){.pc,.cell,.chip,.stb{transition:background-color .15s,border-color .15s}}
+/* 패드: 손가락으로 누르기 쉽게 칸·버튼을 키움 */
+@media (min-width:700px) and (pointer:coarse){
+  body{font-size:16px}
+  .cell{height:58px;font-size:13.5px} .cell .s{font-size:11.5px}
+  .pc{height:52px;font-size:14px}
+  .btn{padding:10px 16px;font-size:15px} .btn.sm{padding:7px 12px;font-size:14px}
+  .chip{padding:9px 16px;font-size:15px}
+  .iconbtn{width:42px;height:42px}
+  .stb{padding:14px 6px;font-size:15px}
+  nav.tabs button{font-size:15.5px;padding:10px 14px 12px}
+  .grid th.name,.grid td.name{padding-left:14px;font-size:15px}
+}
+@media (min-width:1100px){ .split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)} }
+
+#authGate{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#authGate .box{width:100%;max-width:380px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:28px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+#authGate h2{margin:0;font-size:22px;color:var(--ink)}
+#authGate input{font-size:16px;padding:12px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:var(--f-body)}
+#authGate .err{color:#c0392b;font-size:13px;min-height:18px;margin:0}
+#authGate .sub{margin:0;color:var(--muted);font-size:13px}
+</style>
+<div id="authGate"><form class="box" id="authForm" autocomplete="on">
+  <div class="brand" style="gap:10px;display:flex;align-items:center"><span class="mark" aria-hidden="true">F</span><h2>F-MMS 로그인</h2></div>
+  <p class="sub">퍼스트클래스 독서실 회원관리 시스템이에요. 원장님께 받은 계정으로 로그인하세요. 이 기기에서 한 번 로그인하면 계속 유지돼요.</p>
+  <input id="authEmail" type="email" placeholder="이메일" autocomplete="username" required>
+  <input id="authPw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
+  <p class="err" id="authErr"></p>
+  <button class="btn primary" type="submit" id="authBtn">로그인</button>
+</form></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">F</span>
+      <h1><span id="orgName">퍼스트클래스 독서실</span><small>회원관리 시스템</small></h1>
+      <span class="right"><a class="btn sm ghost" href="https://claude.ai/artifact/Be7aHRBwybQi1LbCot469t" target="_blank" rel="noopener">📖<span class="hide-sm"> 관리자 매뉴얼</span></a><span id="whoHost"></span><span class="mode" id="modeTag"><i></i><span>연결 중</span></span></span>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="view" id="v-plan"></section>
+  <section class="view" id="v-dash" hidden></section>
+  <section class="view" id="v-check" hidden></section>
+  <section class="view" id="v-report" hidden></section>
+  <section class="view" id="v-members" hidden></section>
+  <section class="view" id="v-settings" hidden></section>
+</main>
+<div id="sheetHost"></div>
+<div id="cardHost"></div>
+<div id="photoHost"></div>
+<div id="modalHost"></div>
+<div id="toastHost"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyBRxI85EGKGhnGAvYfd3uEu5WBNkzF9A4Q",authDomain:"firestclass-system.firebaseapp.com",projectId:"firestclass-system",storageBucket:"firestclass-system.firebasestorage.app",messagingSenderId:"444539572922",appId:"1:444539572922:web:153191eb7baf3f78872883",measurementId:"G-QDH9PW61YM"});
+</script>
+<script>
+(() => {
+/*UTIL-START*/
+/* ===== 날짜·문자 유틸 ===== */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return ymd(d); };
+const diffDays = (a,b) => Math.round((parse(b) - parse(a)) / 864e5);
+const DOW = ['일','월','화','수','목','금','토'];
+const dowOf = s => parse(s).getDay();
+const mondayOf = s => addDays(s, -((dowOf(s)+6)%7));
+const md = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}`; };
+const mdw = s => `${md(s)}(${DOW[dowOf(s)]})`;
+const toMin = t => { const [h,m] = (t||'0:0').split(':').map(Number); return h*60+m; };
+const dur = p => { const d = toMin(p.end) - toMin(p.start); return d > 0 ? d : d + 1440; }; // 23:50~00:50처럼 자정을 넘어도 계산
+const prange = p => `${p.start}<br>~${p.end}`;
+const hm = mins => { mins = Math.round(mins); const h = Math.floor(mins/60), m = mins%60; return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const strHash = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; };
+
+/* ===== 운영 규칙 (기획서 md의 '규칙'과 같아요) ===== */
+// 학생 계획 등록 기간: 전주 토·일 + 해당 주 월요일. 그 밖에는 관리자만 수정.
+function regWeekFor(day){
+  const d = dowOf(day);
+  if (d === 6 || d === 0) return addDays(mondayOf(day), 7);
+  if (d === 1) return mondayOf(day);
+  return null;
+}
+// 학생 계획 값. credit = 계획 시간 계산 비율
+const PLAN = {
+  in:   {label:'참석',     short:'참석', credit:1},
+  part: {label:'중간참석', short:'중간', credit:0.5},
+};
+// 관리자 출석 판정. credit = 학습시간으로 인정하는 비율(교시 시간 × credit)
+const STATUS = {
+  focus:   {label:'집중',         short:'집중',   hint:'열심히 집중',            credit:1,   present:true,  emoji:'🟩', hex:'#2F8A55'},
+  weak:    {label:'미흡',         short:'미흡',   hint:'자리에 있으나 집중 못함', credit:1,   present:true,  emoji:'🟨', hex:'#C9971A'},
+  late:    {label:'지각',         short:'지각',   hint:'늦게 입실',              credit:0.5, present:true,  emoji:'🟪', hex:'#6C45B0'},
+  cafe:    {label:'카페',         short:'카페',   hint:'카페에서 이용',          credit:0.5, present:true,  emoji:'🟫', hex:'#85563A', reason:'cafe'},
+  away:    {label:'이탈',         short:'이탈',   hint:'중간에 이탈',            credit:0.5, present:true,  emoji:'🟧', hex:'#C2531C', reason:'text', reasonLabel:'이탈 사유'},
+  noshow:  {label:'불참(미연락)', short:'미연락', hint:'연락 없이 불참 · 경고',          credit:0,   present:false, emoji:'🟥', hex:'#BD2F28'},
+  excused: {label:'불참(연락)',   short:'연락',   hint:'사전 연락 후 불참',       credit:0,   present:false, emoji:'⬛', hex:'#5B6270', reason:'text', required:true, reasonLabel:'불참 사유 (필수)'},
+};
+const STATUS_ORDER = ['focus','weak','late','cafe','away','noshow','excused'];
+const CAFE_REASONS = ['졸음','지각','기타'];
+const VIA = ['유선','방문'];
+const GRADES = ['초4','초5','초6','중1','중2','중3','고1','고2','고3','N수','기타'];
+// 학부모 리포트 독려 문구. 매주 자동으로 다른 문장이 골라져요. {name} = 학생 이름
+const MESSAGES = [
+  '{name} 학생이 4주 100시간 목표를 향해 꾸준히 걸어갈 수 있도록, 이번 주도 매 교시 자리를 살피며 함께하겠습니다.',
+  '공부는 결국 스스로 하는 힘이 중요합니다. {name} 학생이 계획을 세우고 지켜내는 경험을 쌓도록 매주 곁에서 챙기겠습니다.',
+  '100시간은 하루하루의 작은 약속이 모여 만들어집니다. 이번 주 {name} 학생의 약속이 잘 지켜지도록 세심히 살피겠습니다.',
+  '계획한 시간을 지켜낸 경험이 자신감이 됩니다. {name} 학생이 스스로 해냈다는 느낌을 받을 수 있도록 응원하겠습니다.',
+  '집중이 흐트러지는 순간을 놓치지 않고 바로잡아 주는 것이 저희의 역할입니다. 이번 주도 {name} 학생을 꼼꼼히 지켜보겠습니다.',
+  '{name} 학생이 100시간 목표를 끝까지 완주할 수 있도록 주간 계획과 실제 출석을 매주 함께 점검하고 있습니다.',
+  '스스로 계획하고 실천하는 습관은 성적보다 오래 남습니다. {name} 학생의 자기주도 학습 습관을 위해 매주 마음을 쓰겠습니다.',
+  '지난 한 주도 수고 많았습니다. 다음 주에는 {name} 학생이 조금 더 몰입할 수 있도록 자리와 분위기를 챙기겠습니다.',
+  '목표 시간에 가까워질수록 지치기 쉽습니다. {name} 학생이 페이스를 잃지 않도록 한 교시 한 교시 격려하겠습니다.',
+  '가정에서도 "이번 주 계획 잘 지켰니?" 한마디 건네 주시면 {name} 학생에게 큰 힘이 됩니다. 저희도 매일 응원하겠습니다.',
+  '{name} 학생이 휴대폰 대신 책과 마주하는 시간이 늘어나도록, 매 교시 휴대폰 반납 여부까지 꼼꼼히 확인하고 있습니다.',
+  '작은 성공이 쌓여야 큰 목표에 닿습니다. {name} 학생이 이번 주에도 스스로 정한 교시를 지켜내도록 곁에서 돕겠습니다.',
+  '4주 100시간은 쉽지 않은 도전이지만 {name} 학생은 충분히 해낼 수 있습니다. 매주 진행 상황을 살피며 함께 달리겠습니다.',
+  '계획이 흔들리는 날에는 원인을 함께 찾고 다시 세울 수 있도록 돕겠습니다. {name} 학생의 꾸준함을 믿습니다.',
+  '{name} 학생이 공부의 주인이 될 수 있도록, 스스로 계획하고 지키는 과정을 매주 세심하게 챙기겠습니다.',
+  '한 주를 돌아보고 다음 주를 준비하는 습관이 실력이 됩니다. {name} 학생과 매주 그 과정을 함께하겠습니다.',
+];
+const DEFAULT_SETTINGS = {
+  org:'퍼스트클래스 독서실', targetHours:100, targetWeeks:4, managers:[],
+  periods:[
+    {no:1,label:'1교시',start:'08:50',end:'10:10'},
+    {no:2,label:'2교시',start:'10:20',end:'11:50'},
+    {no:3,label:'3교시',start:'12:10',end:'13:10'},
+    {no:4,label:'4교시',start:'15:00',end:'16:40'},
+    {no:5,label:'5교시',start:'17:00',end:'18:10'},
+    {no:6,label:'6교시',start:'19:20',end:'20:40'},
+    {no:7,label:'7교시',start:'21:00',end:'22:10'},
+    {no:8,label:'8교시',start:'22:30',end:'23:40'},
+    {no:9,label:'9교시',start:'23:50',end:'00:50'},
+  ],
+  warnLimit:3,
+};
+/*UTIL-END*/
+
+/*EX-START*/
+// 예시 데이터 (db가 없을 때 체험 모드, 그리고 처음 시드용)
+function buildExamples(today, periodsList){
+  const ws = mondayOf(today), prev = addDays(ws,-7), next = addDays(ws,7);
+  const P = periodsList.map(p => p.no);
+  const members = [
+    {id:'m-ex1', type:'sp100', gender:'남', name:'(예시) 김민준', school:'한빛고', grade:'고2', parentPhone:'010-0000-0001', studentPhone:'010-0000-1001', weeks:4, start:prev, memo:''},
+    {id:'m-ex2', type:'sp100', gender:'여', name:'(예시) 이서연', school:'서원고', grade:'고1', parentPhone:'010-0000-0002', studentPhone:'010-0000-1002', weeks:4, start:ws, memo:''},
+    {id:'m-ex3', type:'sp100', gender:'남', name:'(예시) 박지호', school:'대청중', grade:'중3', parentPhone:'', weeks:1, start:ws, memo:'1주 체험'},
+    {id:'m-ex4', type:'general', gender:'여', name:'(예시) 최유나', school:'한빛고', grade:'고3', parentPhone:'010-0000-0004', weeks:0, start:prev, memo:'일반회원'},
+  ];
+  const planFor = (mi, i) => {
+    const out = {};
+    P.forEach((no, k) => {
+      if (i === 6) return;
+      if (mi === 0) { if (i < 5 || k < 3) out[no] = 'in'; }
+      else if (mi === 1) { if (i < 5) out[no] = k === P.length-1 ? 'part' : 'in'; else if (k < 2) out[no] = 'in'; }
+      else if (mi === 2) { if (i % 2 === 0 ? i < 6 : k < 3) out[no] = 'in'; }
+      else { if (i < 5 && k >= 1 && k <= 3) out[no] = k === 3 ? 'part' : 'in'; }
+    });
+    return out;
+  };
+  const schedules = [], checks = [];
+  const weeksOf = mi => mi === 0 || mi === 3 ? [prev, ws, next] : [ws];
+  members.forEach((m, mi) => {
+    weeksOf(mi).forEach(w => {
+      if (w === next && mi !== 0) return;
+      const d = {};
+      for (let i=0;i<7;i++){ const pl = planFor(mi, i); if (Object.keys(pl).length) d[addDays(w,i)] = pl; }
+      schedules.push({id:`${w}_${m.id}`, data:{week:w, mid:m.id, d, adm:{}}});
+      if (w === next) return;
+      for (let i=0;i<7;i++){
+        const date = addDays(w,i); if (date >= today) continue;
+        const pl = d[date] || {}, p = {};
+        P.forEach((no, k) => {
+          const extra = mi === 2 && i === 1 && k === 3;
+          if (!pl[no] && !extra) return;
+          const h = (mi*7 + i*5 + k*3 + (w === prev ? 4 : 0)) % 20;
+          let r = {st:'focus'};
+          if (h >= 12 && h <= 14) r = {st:'weak'};
+          else if (h === 15) r = {st:'late'};
+          else if (h === 16) r = {st:'cafe', cafe:'졸음'};
+          else if (h === 17) r = {st:'away', reason:'병원 진료'};
+          else if (h === 18) r = {st:'noshow'};
+          else if (h === 19) r = {st:'excused', reason:'학교 행사'};
+          if ((mi + i + k) % 9 === 0 && STATUS[r.st].present) r.phone = true;
+          r.by = '(예시) 관리자';
+          p[no] = r;
+        });
+        if (Object.keys(p).length) checks.push({id:`${date}_${m.id}`, data:{date, mid:m.id, p}});
+      }
+    });
+  });
+  return {members, schedules, checks};
+}
+/*EX-END*/
+
+/* ===== 상태 ===== */
+const today0 = ymd(new Date());
+const S = {
+  tab:'plan', today: today0, date: today0,
+  settings: clone(DEFAULT_SETTINGS), settingsLoaded:false,
+  members: [], membersLoaded:false,
+  sched:{}, checks:{}, weekly:{}, photos:{},
+  planWeek: regWeekFor(today0) || mondayOf(today0), planMid:null, planSearch:'',
+  reportWeek: [6,0].includes(dowOf(today0)) ? mondayOf(today0) : addDays(mondayOf(today0), -7),
+  reportMid:null, reportVer:'simple', batch:false,
+  via:'유선', gfilter:'all', photoKind:'플래너', allLoaded:{}, uploading:null, photoView:null, photoDel:false, extMid:null, ext:null, histMid:null, histLoading:null, undoConfirm:null, bulk:null, editMid:null, delConfirm:null,
+  live:false, readOnly:false, mgr:null,
+};
+try { S.planMid = localStorage.getItem('fc.planMid'); } catch(e){}
+try { S.reportVer = localStorage.getItem('fc.reportVer') || 'simple'; } catch(e){}
+try { S.gfilter = localStorage.getItem('fc.gfilter') || 'all'; } catch(e){}
+
+/* ===== 저장소 ===== */
+let db = null, downloads = null, assetsNs = null, unsubs = [], watchedSig = null;
+const queues = {}, dirty = {};
+const serial = (key, fn) => (queues[key] = (queues[key] || Promise.resolve()).then(fn, fn));
+function handleWriteError(e){
+  if (e && (e.code === 'invalid_argument' || e.code === 'permission-denied')){ S.readOnly = true; toast('저장 권한이 없어요. 다시 로그인해 주세요'); render(); }
+  else if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요. 오래된 기록을 정리해 주세요');
+  else toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요');
+}
+function write(path, body){
+  if (!db) return Promise.resolve();
+  dirty[path] = (dirty[path]||0) + 1;
+  return serial(path, () => db.doc(path).set(body)).catch(handleWriteError).finally(() => { dirty[path]--; });
+}
+function remove(path){ if (!db) return Promise.resolve(); return serial(path, () => db.doc(path).delete()).catch(handleWriteError); }
+
+function watchRange(){
+  if (!db) return;
+  const weeks = [mondayOf(S.date), S.planWeek, S.reportWeek, mondayOf(S.today)].sort();
+  const lo = addDays(weeks[0], -21), hiW = weeks[weeks.length-1], hi = addDays(hiW, 6);
+  const sig = lo + '|' + hiW;
+  if (sig === watchedSig) return;
+  watchedSig = sig;
+  unsubs.forEach(u => u()); unsubs = [];
+  const sync = (store, prefix, inRange) => snap => {
+    for (const k of Object.keys(store)) if (inRange(store[k]) && !dirty[prefix+k]) delete store[k];
+    snap.docs.forEach(d => { if (!dirty[prefix+d.id]) store[d.id] = d.data(); });
+    render();
+  };
+  unsubs.push(db.collection('checks').where('date','>=',lo).where('date','<=',hi).onSnapshot(sync(S.checks,'checks/', d => d.date >= lo && d.date <= hi), () => {}));
+  unsubs.push(db.collection('schedules').where('week','>=',lo).where('week','<=',hiW).onSnapshot(sync(S.sched,'schedules/', d => d.week >= lo && d.week <= hiW), () => {}));
+  unsubs.push(db.collection('photos').where('week','>=',lo).where('week','<=',hiW).onSnapshot(sync(S.photos,'photos/', d => d.week >= lo && d.week <= hiW), () => {}));
+  unsubs.push(db.collection('weekly').where('week','>=',lo).where('week','<=',hiW).onSnapshot(sync(S.weekly,'weekly/', d => d.week >= lo && d.week <= hiW), () => {}));
+}
+function restoreSession(){
+  let v = ''; try { v = sessionStorage.getItem('fc.mgr') || ''; } catch(e){}
+  const [id, h] = v.split('|');
+  S.mgr = (S.settings.managers||[]).find(x => x.id === id && x.pinHash === h) || null;
+}
+const photoCache = {}, photoLoading = {};
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+function loadPhoto(id){
+  if (!db || !id || photoLoading[id]) return;
+  photoLoading[id] = true;
+  db.doc('photoData/' + id).get().then(d => { photoCache[id] = d.exists ? d.data().data : ''; render(); if (typeof renderPhoto === 'function') try { renderPhoto(); } catch(e){} }).catch(() => {});
+}
+function blobToDataUrl(b){ return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); }
+async function fitDataUrl(blob){
+  // Firestore 문서 1MB 제한 → 900KB 이하가 될 때까지 줄여요
+  let url = await blobToDataUrl(blob);
+  if (url.length < 900000) return url;
+  const bmp = await createImageBitmap(blob);
+  for (const [px, q] of [[1280,.75],[1024,.7],[800,.65],[640,.6]]){
+    const sc = Math.min(1, px / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width*sc); c.height = Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    url = c.toDataURL('image/jpeg', q);
+    if (url.length < 900000) return url;
+  }
+  throw {code:'too_large'};
+}
+function setupPlatform(){
+  downloads = { save: async ({filename, data}) => {
+    if (navigator.canShare && window.File){ try { const f = new File([data], filename, {type: data.type || 'image/png'}); if (navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return {status:'saved'}; } } catch(e){ if (e && e.name === 'AbortError') throw {code:'declined'}; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return {status:'saved'};
+  }};
+  assetsNs = {
+    upload: async blob => { const id = 'img' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); const data = await fitDataUrl(blob); await db.doc('photoData/' + id).set({data}); photoCache[id] = data; return {id}; },
+    delete: async id => { delete photoCache[id]; await db.doc('photoData/' + id).delete(); }
+  };
+}
+async function importData(file){
+  let j; try { j = JSON.parse(await file.text()); } catch(e){ return toast('파일을 읽지 못했어요. F-MMS 데이터 파일(.json)인지 확인하세요'); }
+  const data = j && j.data; if (!data) return toast('F-MMS 데이터 파일이 아니에요');
+  const jobs = []; for (const col of Object.keys(data)) for (const id of Object.keys(data[col])) jobs.push([col + '/' + id, data[col][id]]);
+  if (!confirm(`${jobs.length}건을 가져올까요? 같은 ID의 기존 기록은 덮어써요.`)) return;
+  let done = 0;
+  for (let i = 0; i < jobs.length; i += 400){
+    const b = db.batch(); jobs.slice(i, i+400).forEach(([p, d]) => b.set(db.doc(p), d));
+    try { await b.commit(); done += Math.min(400, jobs.length - i); } catch(e){ return toast(`${done}건까지 가져왔어요. 나머지는 실패했어요 (${e.code||'오류'})`); }
+  }
+  watchedSig = null; watchRange(); toast(`${done}건을 가져왔어요`);
+}
+async function exportData(){
+  const out = {};
+  for (const col of ['config','members','schedules','checks','weekly','photos']){
+    const snap = await db.collection(col).get(); out[col] = {}; snap.docs.forEach(d => out[col][d.id] = d.data());
+  }
+  const blob = new Blob([JSON.stringify({app:'F-MMS', exported: S.today, data: out})], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fmms-backup-${S.today}.json`; document.body.appendChild(a); a.click(); a.remove();
+  toast('백업 파일을 내려받았어요');
+}
+function deviceLogout(){
+  if (!confirm('이 기기에서 F-MMS 계정 로그아웃할까요? 다시 쓰려면 이메일·비밀번호가 필요해요.')) return;
+  try { sessionStorage.removeItem('fc.mgr'); } catch(e){}
+  firebase.auth().signOut().then(() => location.reload());
+}
+let started = false;
+function init(){
+  const gate = document.getElementById('authGate');
+  document.getElementById('authForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = document.getElementById('authErr'), btn = document.getElementById('authBtn');
+    err.textContent = ''; btn.disabled = true; btn.textContent = '로그인 중…';
+    try { await firebase.auth().signInWithEmailAndPassword(document.getElementById('authEmail').value.trim(), document.getElementById('authPw').value); }
+    catch(x){ err.textContent = ['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(x.code) ? '이메일 또는 비밀번호가 맞지 않아요' : x.code === 'auth/too-many-requests' ? '시도가 너무 많아요. 잠시 후 다시 해 주세요' : x.code === 'auth/network-request-failed' ? '인터넷 연결을 확인해 주세요' : '로그인하지 못했어요 (' + (x.code||'오류') + ')'; }
+    btn.disabled = false; btn.textContent = '로그인';
+  });
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user){ gate.hidden = false; return; }
+    gate.hidden = true;
+    if (started) return; started = true;
+    startApp();
+  });
+}
+function startApp(){
+  render();
+  db = firebase.firestore();
+  setupPlatform();
+  S.live = true;
+  db.doc('config/settings').onSnapshot(snap => {
+    if (dirty['config/settings']) return;
+    const data = snap.exists ? snap.data() : {};
+    S.settings = {...clone(DEFAULT_SETTINGS), ...data, org: data.org || DEFAULT_SETTINGS.org, managers: data.managers || []};
+    S.settingsLoaded = true; restoreSession(); render();
+  }, () => {});
+  db.collection('members').onSnapshot(snap => {
+    S.members = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    S.membersLoaded = true; render();
+  }, () => {});
+  watchRange(); render();
+}
+
+/* ===== 회원·기간 계산 ===== */
+const periods = () => S.settings.periods || [];
+const isSp = m => m.type !== 'general';
+// 이용 기간은 회차(terms)로 쌓아요: 신규 1회차 + 연장 2회차, 3회차 …
+const tEnd = t => addDays(t.start, (t.weeks||4)*7 - 1);
+const termCache = new WeakMap();
+function terms(m){
+  if (!isSp(m)) return [];
+  if (termCache.has(m)) return termCache.get(m);
+  const list = (Array.isArray(m.terms) && m.terms.length ? m.terms : [{id:'t0', start:m.start, weeks:m.weeks||4, kind:'new'}]).slice().sort((a,b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+  termCache.set(m, list); return list;
+}
+const firstStart = m => isSp(m) ? terms(m)[0].start : m.start;
+const memberEnd = m => isSp(m) ? tEnd(terms(m).at(-1)) : '9999-12-31';
+const termOn = (m, date) => terms(m).find(t => date >= t.start && date <= tEnd(t)) || null;
+const termForWeek = (m, ws) => termOn(m, ws) || termOn(m, addDays(ws,6)) || terms(m).find(t => t.start <= addDays(ws,6) && tEnd(t) >= ws) || null;
+const termNo = (m, t) => t ? terms(m).indexOf(t) + 1 : 0;
+const activeOn = (m, date) => !isSp(m) ? (!m.start || date >= m.start) : !!termOn(m, date);
+const activeInWeek = (m, ws) => !isSp(m) ? (!m.start || m.start <= addDays(ws,6)) : !!termForWeek(m, ws);
+const weekNo = (m, ws) => { const t = termForWeek(m, ws); return t ? Math.floor(diffDays(mondayOf(t.start), ws) / 7) + 1 : 0; };
+const targetH = t => (S.settings.targetHours||100) * ((t && t.weeks)||4) / (S.settings.targetWeeks||4);
+// 경고 = 사전 통보 없이 미입실(불참·미연락). 한 회차에서 warnLimit(3)회 이상이면 스파르타100 재등록 불가
+function warnCount(m, t){
+  if (!t) return 0; let n = 0;
+  for (const k of Object.keys(S.checks)){ const d = S.checks[k]; if (d.mid !== m.id || d.date < t.start || d.date > tEnd(t)) continue; Object.values(d.p||{}).forEach(r => { if (r && r.st === 'noshow') n++; }); }
+  return n;
+}
+const warnLimit = () => S.settings.warnLimit || 3;
+function warnPill(m, t){ const n = warnCount(m, t), L = warnLimit(); return n ? `<span class="pill ${n >= L ? 'bad2' : 'warn'}" title="사전 통보 없이 미입실">경고 ${n}/${L}${n >= L ? ' · 재등록 불가' : ''}</span>` : ''; }
+const termLabel = (m, t) => { const n = termNo(m, t); return n > 1 ? `${n}회차(연장)` : '1회차'; };
+const shortName = m => (m.name||'').replace('(예시) ','');
+const sortedMembers = () => S.members.slice().sort((a,b) => shortName(a).localeCompare(shortName(b),'ko'));
+const membersOn = date => sortedMembers().filter(m => activeOn(m, date));
+const membersInWeek = ws => sortedMembers().filter(m => activeInWeek(m, ws));
+
+const schedKey = (ws, mid) => `${ws}_${mid}`;
+const planVal = (date, mid, no) => ((((S.sched[schedKey(mondayOf(date), mid)]||{}).d||{})[date]||{})[no]) || '';
+const planAdm = (date, mid, no) => ((((S.sched[schedKey(mondayOf(date), mid)]||{}).adm||{})[date]||{})[no]) || null;
+const chk = (date, mid, no) => (((S.checks[`${date}_${mid}`]||{}).p||{})[no]) || null;
+const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
+const nowHHMM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const passed = (date, p) => date < S.today || (date === S.today && nowMin() > toMin(p.start) + 10);
+function currentPeriod(){ const t = nowMin(); return periods().find(p => { const a = toMin(p.start) - 10, b = toMin(p.start) + dur(p); return t >= a && t <= b; }) || null; }
+
+function setPlan(date, mid, no, v){
+  const ws = mondayOf(date), key = schedKey(ws, mid);
+  const doc = S.sched[key] ? clone(S.sched[key]) : {week:ws, mid, d:{}, adm:{}};
+  doc.d = doc.d || {}; doc.adm = doc.adm || {};
+  const day = doc.d[date] = doc.d[date] || {};
+  if (v) day[no] = v; else delete day[no];
+  if (!Object.keys(day).length) delete doc.d[date];
+  if (S.mgr){ const a = doc.adm[date] = doc.adm[date] || {}; a[no] = {by:S.mgr.name, via:S.via, at:`${md(S.today)} ${nowHHMM()}`}; }
+  doc.updatedAt = new Date().toISOString();
+  S.sched[key] = doc;
+  savePlanSoon(key);
+}
+const planTimers = {};
+function savePlanSoon(key){ dirty['schedules/'+key] = (dirty['schedules/'+key]||0) + 1; clearTimeout(planTimers[key]); planTimers[key] = setTimeout(() => { dirty['schedules/'+key] = 0; const d = S.sched[key]; if (d) write('schedules/'+key, d); }, 600); }
+function setCheck(date, mid, no, rec){
+  const key = `${date}_${mid}`;
+  const doc = S.checks[key] ? clone(S.checks[key]) : {date, mid, p:{}};
+  if (rec) doc.p[no] = rec; else delete doc.p[no];
+  S.checks[key] = doc;
+  if (!Object.keys(doc.p).length) remove('checks/'+key); else write('checks/'+key, doc);
+}
+
+/* ===== 통계 ===== */
+function weekStats(m, ws){
+  const ps = periods();
+  const o = {days:[], plannedN:0, plannedMin:0, inN:0, partN:0, kept:0, extra:0, studyMin:0, phone:0, unchecked:0, counts:{}, notes:[]};
+  STATUS_ORDER.forEach(k => o.counts[k] = 0);
+  for (let i=0;i<7;i++){
+    const date = addDays(ws,i); let dayMin = 0;
+    const row = ps.map(p => {
+      const v = planVal(date, m.id, p.no), r = chk(date, m.id, p.no);
+      if (v){ o.plannedN++; o.plannedMin += PLAN[v].credit * dur(p); if (v === 'in') o.inN++; else o.partN++; }
+      if (r && r.phone) o.phone++;
+      if (r && r.st){
+        const s = STATUS[r.st]; o.counts[r.st]++;
+        const mins = s.credit * dur(p); o.studyMin += mins; dayMin += mins;
+        if (s.present){ if (v) o.kept++; else o.extra++; }
+        if (r.st === 'away' || r.st === 'excused' || r.st === 'cafe'){
+          const why = r.st === 'cafe' ? (r.cafe === '기타' ? (r.cafeText || '기타') : r.cafe) : r.reason;
+          o.notes.push({date, label:p.label, st:r.st, why: why || ''});
+        }
+        return r.st;
+      }
+      if (v && passed(date, p)){ o.unchecked++; return 'wait'; }
+      return v ? 'plan' : '';
+    });
+    o.days.push({date, row, dayMin, active: row.some(x => x)});
+  }
+  o.rate = o.plannedN ? Math.round(o.kept / o.plannedN * 100) : 0;
+  return o;
+}
+function cumMin(m, uptoDate, t){
+  if (!isSp(m)) return 0;
+  t = t || termOn(m, uptoDate) || termForWeek(m, mondayOf(uptoDate)); if (!t) return 0;
+  const end = uptoDate < tEnd(t) ? uptoDate : tEnd(t);
+  let sum = 0;
+  for (const k of Object.keys(S.checks)){
+    const doc = S.checks[k];
+    if (doc.mid !== m.id || doc.date < t.start || doc.date > end) continue;
+    periods().forEach(p => { const r = (doc.p||{})[p.no]; if (r && r.st) sum += STATUS[r.st].credit * dur(p); });
+  }
+  return sum;
+}
+function paceInfo(m){
+  const t = isSp(m) ? termOn(m, S.today) : null; if (!t) return null;
+  const total = t.weeks*7, el = Math.min(total, diffDays(t.start, S.today) + 1);
+  const target = targetH(t)*60, cur = cumMin(m, S.today, t), expected = target * el / total;
+  return {cur, target, expected, behind: el >= 3 && cur < expected * 0.8, left: diffDays(S.today, tEnd(t)), t};
+}
+
+/* ===== 공통 UI ===== */
+let toastTimer;
+function toast(msg){
+  const h = document.getElementById('toastHost');
+  h.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => h.innerHTML = '', 2600);
+}
+function weekBar(act, ws){
+  return `<div class="datebar"><button class="iconbtn" data-act="${act}" data-n="-7" aria-label="이전 주">‹</button><span class="lab">${md(ws)}–${md(addDays(ws,6))}</span><button class="iconbtn" data-act="${act}" data-n="7" aria-label="다음 주">›</button></div>`;
+}
+function dateBar(){
+  const isToday = S.date === S.today;
+  return `<div class="datebar"><button class="iconbtn" data-act="day" data-n="-1" aria-label="이전 날">‹</button><span class="lab">${mdw(S.date)}${isToday ? ' · 오늘' : ''}</span><button class="iconbtn" data-act="day" data-n="1" aria-label="다음 날">›</button>${isToday ? '' : '<button class="btn ghost sm" data-act="today">오늘로</button>'}</div>`;
+}
+const stVars = st => `--c:var(--st-${st});--cs:var(--st-${st}-soft)`;
+function emptyMembers(){ return `<div class="empty">아직 등록된 회원이 없어요.<br><button class="btn primary" style="margin-top:12px" data-goto="members">회원 등록하러 가기</button></div>`; }
+function gBadge(m){ return m.gender === '여' ? '<span class="gb f" title="여학생">여</span>' : m.gender === '남' ? '<span class="gb m" title="남학생">남</span>' : ''; }
+function phoneLine(label, num){
+  if (!num) return `<span class="num"><small>${label}</small><span class="none">미등록</span></span>`;
+  const digits = String(num).replace(/[^0-9+]/g, '');
+  return `<span class="num"><small>${label}</small><a href="tel:${esc(digits)}">${esc(num)}</a><button class="btn ghost sm" data-act="copyphone" data-v="${esc(num)}">복사</button></span>`;
+}
+const PHOTO_KINDS = ['플래너','문제집','노트','기타'];
+const photoSrc = p => p.localUrl || (p.assetId ? (photoCache[p.assetId] !== undefined ? (photoCache[p.assetId] || BLANK) : (loadPhoto(p.assetId), BLANK)) : BLANK);
+const photosOf = (mid, ws) => Object.entries(S.photos).filter(([,p]) => p.mid === mid && p.week === ws).map(([id,p]) => ({id, ...p})).sort((a,b) => (a.id < b.id ? -1 : 1));
+function thumbs(list){ return list.map(p => `<button class="thumb" data-act="photoview" data-id="${p.id}"><img src="${esc(photoSrc(p))}" alt="${esc(p.kind||'')} ${esc(p.caption||'')}" loading="lazy" onerror="this.style.opacity=0"><span>${esc(p.kind||'')}${p.caption ? ' · ' + esc(p.caption) : ''}</span></button>`).join(''); }
+function weekTitle(m, ws){ const n = isSp(m) ? weekNo(m, ws) : 0, tn = isSp(m) ? termNo(m, termForWeek(m, ws)) : 0; return `${n ? `${tn > 1 ? tn + '회차 ' : ''}${n}주차 ` : ''}(${md(ws)}~${md(addDays(ws,6))})`; }
+const VOICE = '<p class="voice">🎤 휴대폰 키보드의 마이크 버튼을 누르면 말로 입력할 수 있어요.</p>';
+function typeBadge(m){ return isSp(m) ? '<span class="badge sp">스100</span>' : '<span class="badge">일반</span>'; }
+function mondayBanner(){
+  const lastWs = addDays(mondayOf(S.today), -7), d = dowOf(S.today);
+  const unsent = membersInWeek(lastWs).filter(m => !(S.weekly[schedKey(lastWs, m.id)]||{}).sent);
+  if (!(d === 1 || (unsent.length && (d === 2 || d === 3)))) return '';
+  if (!unsent.length) return `<div class="banner done"><span>✓ 지난주(${md(lastWs)}–${md(addDays(lastWs,6))}) 학부모 리포트를 모두 보냈어요.</span></div>`;
+  return `<div class="banner"><span>📣 ${d === 1 ? '오늘은 학부모 리포트 발송일이에요.' : '아직 보내지 않은 리포트가 있어요.'} 지난주(${md(lastWs)}–${md(addDays(lastWs,6))}) 미발송 ${unsent.length}명</span><button class="btn sm" data-act="gosend">보내러 가기</button></div>`;
+}
+
+/* ===== 로그인 ===== */
+let modal = null;
+async function hashPin(pin){
+  const txt = 'firstclass:' + pin;
+  try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join(''); }
+  catch(e){ let h = 5381; for (const c of txt) h = ((h*33) ^ c.charCodeAt(0)) >>> 0; return 'f' + h.toString(16); }
+}
+function requireLogin(fn){
+  if (S.readOnly){ toast('보기 권한만 있어 저장할 수 없어요'); return; }
+  if (S.mgr) return fn();
+  modal = {kind: (S.settings.managers||[]).length ? 'login' : 'setup', pending: fn, err:''};
+  renderModal();
+}
+function renderModal(){
+  const host = document.getElementById('modalHost');
+  if (!modal){ host.innerHTML = ''; return; }
+  const body = modal.kind === 'setup'
+    ? `<h2>원장 계정 만들기</h2><p class="sub" style="margin:0">아직 관리자가 없어요. 원장님 이름과 PIN(숫자 4~8자리)을 정하면 다른 관리자에게 PIN을 발급할 수 있어요.</p>
+       <form id="setupForm" class="pinbox"><input id="setupName" type="text" placeholder="이름" style="letter-spacing:0;font-family:var(--f-body);font-size:16px"><input id="setupPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="new-password"><input id="setupPin2" type="password" inputmode="numeric" maxlength="8" placeholder="PIN 다시" autocomplete="new-password"><button class="btn primary" type="submit">만들고 로그인</button></form>`
+    : `<h2>관리자 로그인</h2><p class="sub" style="margin:0">원장님께 발급받은 PIN을 입력하세요. 입력·수정할 때만 필요해요.</p>
+       <form id="loginForm" class="pinbox"><input id="loginPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><button class="btn primary" type="submit">로그인</button></form>`;
+  host.innerHTML = `<div class="scrim" data-act="modalclose"><div class="sheet" role="dialog" aria-label="관리자 로그인" style="max-width:380px">
+    <div class="row between"><span class="eyebrow">관리자</span><button class="iconbtn" data-act="modalclose" aria-label="닫기">✕</button></div>${body}${modal.err ? `<p class="err">${esc(modal.err)}</p>` : ''}</div></div>`;
+  const f = host.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
+}
+function logout(){ S.mgr = null; try { sessionStorage.removeItem('fc.mgr'); } catch(e){} render(); toast('로그아웃했어요'); }
+function loginAs(m){
+  S.mgr = m; try { sessionStorage.setItem('fc.mgr', `${m.id}|${m.pinHash}`); } catch(e){}
+  const fn = modal && modal.pending; modal = null; renderModal(); render(); toast(`${m.name}님으로 로그인했어요`);
+  if (fn) fn();
+}
+
+/* ===== 학생 계획 ===== */
+function renderPlan(){
+  const el = document.getElementById('v-plan');
+  if (!S.membersLoaded){ el.innerHTML = `<div class="empty">불러오는 중…</div>`; return; }
+  const ws = S.planWeek, rw = regWeekFor(S.today);
+  const pool = sortedMembers().filter(m => memberEnd(m) >= mondayOf(S.today));
+  if (!pool.length){ el.innerHTML = emptyMembers(); return; }
+  const q = S.planSearch.trim(), shown = q ? pool.filter(m => m.name.includes(q)) : pool;
+  const m = pool.find(x => x.id === S.planMid);
+  let html = `<div><h2>회원 학습일지 작성</h2><p class="sub">월~일 한 주 동안 참석할 교시를 고르세요. 한 번 누르면 참석, 두 번 누르면 중간참석, 세 번 누르면 다시 불참이에요. 고르지 않은 교시는 불참으로 보여요.</p></div>
+  <div class="row"><input id="planSearch" type="text" placeholder="이름 검색" value="${esc(S.planSearch)}" style="flex:0 1 200px" aria-label="이름 검색"></div>
+  <div class="chips">${shown.map(x => `<button class="chip" data-act="planpick" data-mid="${x.id}" aria-pressed="${x.id===S.planMid}">${gBadge(x)}${esc(x.name)}</button>`).join('') || '<span class="sub">검색 결과가 없어요.</span>'}</div>`;
+  if (!m){ el.innerHTML = html + `<div class="empty">이름을 고르면 계획표가 열려요.</div>`; return; }
+  const editable = !S.readOnly && (S.mgr || rw === ws);
+  html += `<div class="row between"><div class="row" style="gap:8px"><b>${gBadge(m)}${esc(m.name)}</b>${typeBadge(m)}<span class="sub" style="margin:0">${esc(m.school||'')} ${esc(m.grade||'')}</span></div>${weekBar('pweek', ws)}</div>`;
+  if (S.mgr){
+    html += `<div class="notice"><b>관리자 수정 모드</b> · 바꾼 교시에 '관' 표시가 남아요.<div class="row" style="margin-top:8px;gap:8px"><span class="sub" style="margin:0">변경 경로</span><span class="seg">${VIA.map(v => `<button data-act="via" data-v="${v}" aria-pressed="${S.via===v}">${v}</button>`).join('')}</span></div></div>`;
+  } else if (rw === ws){
+    html += `<div class="notice">지금은 <b>${md(ws)}–${md(addDays(ws,6))}</b> 주 계획 등록 기간이에요 (${mdw(addDays(ws,-2))}~${mdw(ws)}). 고른 내용은 바로 저장되고, 기간이 지나면 관리자만 바꿀 수 있어요.</div>`;
+  } else {
+    html += `<div class="notice warn">이 주 계획은 ${mdw(addDays(ws,-2))}~${mdw(ws)}에만 등록할 수 있어요. 바꿀 게 있으면 관리자에게 말씀하세요.${rw ? ` 지금은 ${md(rw)}–${md(addDays(rw,6))} 주 계획을 등록할 수 있어요.` : ''}</div>`;
+  }
+  if (!activeInWeek(m, ws)) html += `<div class="notice warn">${esc(shortName(m))} 학생의 이용 기간(${md(firstStart(m))}~${isSp(m) ? md(memberEnd(m)) : ''})이 아닌 주예요.</div>`;
+  const st = weekStats(m, ws), weekTarget = (S.settings.targetHours||100) / (S.settings.targetWeeks||4);
+  html += `<div class="row"><span class="pill acc">참석 ${st.inN}교시</span><span class="pill">중간참석 ${st.partN}교시</span><span class="pill ${isSp(m) && st.plannedMin/60 < weekTarget ? 'warn' : 'good'}">계획 ${hm(st.plannedMin)}${isSp(m) ? ` / 주 목표 ${weekTarget}시간` : ''}</span></div>`;
+  const ps = periods();
+  html += `<div class="tablewrap"><table class="grid"><thead><tr><th class="name">요일</th>${ps.map(p => `<th>${esc(p.label)}<span class="t">${prange(p)}</span></th>`).join('')}</tr></thead><tbody>`;
+  for (let i=0;i<7;i++){
+    const date = addDays(ws,i);
+    html += `<tr><td class="name">${DOW[dowOf(date)]} <small>${md(date)}</small>${editable ? `<span class="acts"><button class="btn ghost sm" data-act="pday" data-date="${date}" data-v="in" >종일</button><button class="btn ghost sm" data-act="pday" data-date="${date}" data-v="" >비움</button></span>` : ''}</td>`;
+    ps.forEach(p => {
+      const v = planVal(date, m.id, p.no), adm = planAdm(date, m.id, p.no);
+      html += `<td><button class="pc ${v} ${editable?'':'lock'}" data-act="pcell" data-date="${date}" data-no="${p.no}" aria-label="${DOW[dowOf(date)]} ${esc(p.label)} ${v ? PLAN[v].label : '불참'}">${adm ? `<span class="adm" title="${esc(adm.by)} ${esc(adm.via)} 변경">관</span>` : ''}${v ? PLAN[v].short : '불참'}</button></td>`;
+    });
+    html += `</tr>`;
+  }
+  html += `</tbody></table></div>
+  <div class="legend"><span><b style="background:var(--accent)"></b>참석</span><span><b style="background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)"></b>중간참석</span><span><b style="box-shadow:inset 0 0 0 1.5px var(--line)"></b>불참</span><span>관 = 관리자가 바꾼 교시</span></div>`;
+  html += photoPanel(m, ws);
+  el.innerHTML = html;
+}
+function photoPanel(m, ws){
+  const list = photosOf(m.id, ws), canUp = !!assetsNs || !db;
+  let h = `<div class="panel"><div class="row between"><h3>📸 ${weekTitle(m, ws)} 학습 결과물 ${list.length}장</h3><span class="sub" style="margin:0">플래너·문제집·노트 사진을 주차별로 모아요</span></div>`;
+  if (ws > S.today) h += `<p class="sub" style="margin:0">아직 시작 전인 주차라 사진을 올릴 수 없어요.</p>`;
+  else if (!canUp) h += `<p class="sub" style="margin:0">이 계정은 사진을 올릴 권한이 없어요. 원장님께 기여자 이상 권한을 요청하세요.</p>`;
+  else {
+    h += `<div class="row"><span class="seg">${PHOTO_KINDS.map(k => `<button data-act="pkind" data-v="${k}" aria-pressed="${S.photoKind===k}">${k}</button>`).join('')}</span></div>
+      <label class="field" for="photoCap">설명 (선택)<input id="photoCap" type="text" placeholder="예: 수학 쎈 p.40~52 풀이" value="">${VOICE}</label>
+      <div class="row"><label class="btn primary" for="photoIn" role="button" ${S.uploading ? 'aria-disabled="true"' : ''}>${S.uploading ? `올리는 중 ${S.uploading.done}/${S.uploading.total}` : '사진 찍기·고르기'}</label><input id="photoIn" type="file" accept="image/*" multiple hidden ${S.uploading ? 'disabled' : ''}><span class="sub" style="margin:0">여러 장 한 번에 올릴 수 있어요</span></div>`;
+  }
+  h += list.length ? `<div class="pgrid">${thumbs(list)}</div>` : `<div class="empty" style="padding:18px">아직 올린 사진이 없어요.</div>`;
+  return h + `</div>`;
+}
+
+/* ===== 대시보드 ===== */
+function renderDash(){
+  const el = document.getElementById('v-dash');
+  if (!S.membersLoaded){ el.innerHTML = `<div class="empty">불러오는 중…</div>`; return; }
+  if (!S.members.length){ el.innerHTML = mondayBanner() + emptyMembers(); return; }
+  const today = S.today, ps = periods(), list = membersOn(today);
+  let plannedP = 0, checkedP = 0, unchecked = 0, noshow = 0, phone = 0; const people = new Set();
+  list.forEach(m => ps.forEach(p => {
+    const v = planVal(today, m.id, p.no), r = chk(today, m.id, p.no);
+    if (v){ plannedP++; people.add(m.id); }
+    if (r && r.st) checkedP++;
+    if (v && !(r && r.st) && passed(today, p)) unchecked++;
+    if (r && r.st === 'noshow') noshow++;
+    if (r && r.phone) phone++;
+  }));
+  const cur = currentPeriod(), rw = regWeekFor(today);
+  let html = mondayBanner() + `<div class="row between"><div><h2>📊 현황보기 · 오늘</h2><p class="sub">${mdw(today)} · 이용 중인 회원 ${list.length}명</p></div><button class="btn sm" data-goto="check">출석 체크하러 가기</button></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">오늘 참석 예정</div><div class="v">${people.size}<small>명 · ${plannedP}교시</small></div></div>
+    <div class="kpi"><div class="l">체크 완료</div><div class="v">${checkedP}<small>교시</small></div></div>
+    <div class="kpi ${unchecked?'alert':''}"><div class="l">지난 교시 미체크</div><div class="v">${unchecked}<small>교시</small></div></div>
+    <div class="kpi ${noshow||phone?'alert':''}"><div class="l">미연락 불참 · 폰 미반납</div><div class="v">${noshow}<small>건</small> · ${phone}<small>건</small></div></div>
+  </div>`;
+  if (cur){
+    const late = passed(today, cur);
+    const need = list.filter(m => { const v = planVal(today, m.id, cur.no), r = chk(today, m.id, cur.no); return v && ((r && r.st === 'noshow') || (late && !(r && r.st))); });
+    if (need.length){
+      html += `<div class="callbox"><div class="row between"><h3>📞 확인 필요 · ${esc(cur.label)} 참석 예정인데 안 온 회원 ${need.length}명</h3><span class="sub" style="margin:0">${cur.start} 시작 · 10분 지나도 체크 없음</span></div>
+        ${need.map(m => { const r = chk(today, m.id, cur.no), v = planVal(today, m.id, cur.no); return `<div class="crow"><span class="nm">${gBadge(m)}${esc(m.name)} ${r && r.st === 'noshow' ? '<span class="pill warn">불참(미연락)</span>' : '<span class="pill warn">미체크</span>'}<small>${esc(m.school||'')} ${esc(m.grade||'')} · ${PLAN[v].label} 계획</small></span>
+          <span class="acts"><button class="btn sm primary" data-act="cell" data-mid="${m.id}" data-no="${cur.no}" data-date="${today}">체크</button></span>
+          </div>`; }).join('')}
+        <p class="sub" style="margin:0">학생·보호자에게 연락한 뒤 체크를 눌러 불참(연락)·지각 등으로 기록하세요.</p></div>`;
+    } else if (late) {
+      html += `<div class="notice done">✓ ${esc(cur.label)} 참석 예정 회원이 모두 체크됐어요.</div>`;
+    }
+    const here = list.filter(m => planVal(today, m.id, cur.no) || chk(today, m.id, cur.no));
+    html += `<div class="panel"><div class="row between"><h3>지금 ${esc(cur.label)} <span class="mono sub">${cur.start}–${cur.end}</span></h3><span class="sub" style="margin:0">눌러서 바로 체크</span></div>
+      <div class="roster">${here.length ? here.map(m => { const r = chk(today, m.id, cur.no); const lab = r && r.st ? STATUS[r.st].short : '미체크'; return `<button class="rchip" data-act="cell" data-mid="${m.id}" data-no="${cur.no}" data-date="${today}">${gBadge(m)}${esc(shortName(m))}<i style="${r&&r.st ? stVars(r.st) : ''}">${lab}</i>${r && r.phone ? '📵' : ''}</button>`; }).join('') : '<span class="sub">이 교시에 참석 예정인 회원이 없어요.</span>'}</div></div>`;
+  }
+  if (rw){
+    const pool = membersInWeek(rw);
+    const missing = pool.filter(m => !Object.keys((S.sched[schedKey(rw, m.id)]||{}).d||{}).length);
+    html += `<div class="panel"><div class="row between"><h3>${md(rw)}–${md(addDays(rw,6))} 주 계획 등록 ${pool.length - missing.length}/${pool.length}명</h3><span class="pill ${missing.length?'warn':'good'}">학생 등록 마감 ${mdw(rw)}</span></div>
+      ${missing.length ? `<div class="chips">${missing.map(m => `<button class="chip miss" data-act="goplan" data-mid="${m.id}" data-week="${rw}">${gBadge(m)}${esc(m.name)}<small>미등록</small></button>`).join('')}</div>` : '<span class="sub">모두 등록했어요.</span>'}</div>`;
+  }
+  const ending = sortedMembers().filter(m => isSp(m) && memberEnd(m) >= today && diffDays(today, memberEnd(m)) <= 6);
+  if (ending.length){
+    html += `<div class="panel"><div class="row between"><h3>⏳ 이용 종료 임박 ${ending.length}명</h3><span class="sub" style="margin:0">7일 안에 끝나요 · 연장 상담 필요</span></div>
+      ${ending.map(m => { const t = terms(m).at(-1), c = cumMin(m, today, termOn(m, today) || t); return `<div class="crow"><span class="nm">${gBadge(m)}${esc(m.name)} <span class="pill warn">D-${diffDays(today, memberEnd(m))}</span><small>${termLabel(m, t)} · ${md(t.start)}~${mdw(tEnd(t))} · 누적 ${hm(c)} / ${targetH(t)}시간</small></span><span class="acts"><button class="btn sm primary" data-act="goext" data-mid="${m.id}">연장</button></span></div>`; }).join('')}</div>`;
+  }
+  const ws = mondayOf(today);
+  html += `<div class="panel"><div class="row between"><h3>회원별 이번 주 (${md(ws)}–${md(addDays(ws,6))})</h3><span class="sub" style="margin:0">눌러서 리포트 보기</span></div><div class="mlist">`;
+  membersInWeek(ws).forEach(m => {
+    const st = weekStats(m, ws), pc = paceInfo(m), flags = [];
+    if (isSp(m)) { const wp = warnPill(m, termForWeek(m, ws)); if (wp) flags.push(wp); } else if (st.counts.noshow) flags.push(`<span class="pill warn">미연락 ${st.counts.noshow}</span>`);
+    if (st.phone) flags.push(`<span class="pill warn">📵 ${st.phone}</span>`);
+    if (st.unchecked) flags.push(`<span class="pill acc">미체크 ${st.unchecked}</span>`);
+    if (pc && pc.behind) flags.push(`<span class="pill warn">목표 페이스 부족</span>`);
+    if (!st.plannedN) flags.push(`<span class="pill">계획 없음</span>`);
+    let cumHtml = `<span class="sub" style="margin:0">일반회원</span>`;
+    if (isSp(m)){ const tt = termForWeek(m, ws), c = cumMin(m, addDays(ws,6), tt), t = targetH(tt)*60; cumHtml = `<span>${termNo(m, tt) > 1 ? termNo(m, tt) + '회차 · ' : ''}${weekNo(m, ws)}주차/${tt.weeks}주 · 누적 ${hm(c)} / ${targetH(tt)}시간</span><span class="prog"><i style="width:${Math.min(100, c/t*100)}%"></i>${pc ? `<b style="left:${Math.min(100, pc.expected/t*100)}%" title="오늘까지 목표"></b>` : ''}</span>`; }
+    if (isSp(m) && pc && pc.left <= 6 && memberEnd(m) === tEnd(pc.t)) flags.unshift(`<span class="pill warn">종료 D-${pc.left}</span>`);
+    html += `<div class="mrow" role="button" tabindex="0" data-act="gorep" data-mid="${m.id}" style="cursor:pointer"><span class="nm">${gBadge(m)}${esc(m.name)} ${typeBadge(m)}<small>${esc(m.school||'')} ${esc(m.grade||'')}</small></span>
+      <span class="wk">${hm(st.studyMin)} <small>계획 ${hm(st.plannedMin)} · 이행 ${st.rate}%</small></span>
+      <span class="cum">${cumHtml}</span><span class="flags">${flags.join('')}</span></div>`;
+  });
+  html += `</div><span class="sub" style="margin:0">막대의 세로선은 오늘까지 도달해야 할 목표 지점이에요. 그보다 20% 넘게 뒤처지면 '목표 페이스 부족'으로 표시돼요.</span></div>`;
+  el.innerHTML = html;
+}
+
+/* ===== 출석 체크 ===== */
+function renderCheck(){
+  const el = document.getElementById('v-check');
+  if (!S.membersLoaded){ el.innerHTML = `<div class="empty">불러오는 중…</div>`; return; }
+  if (!S.members.length){ el.innerHTML = emptyMembers(); return; }
+  const date = S.date, ps = periods(), all = membersOn(date), cur = date === S.today ? currentPeriod() : null;
+  const gcount = g => all.filter(m => m.gender === g).length;
+  const list = S.gfilter === 'all' ? all : all.filter(m => m.gender === S.gfilter);
+  let html = mondayBanner() + `<div class="row between"><div><h2>출석 체크</h2><p class="sub">칸을 눌러 실제 출석을 기록하세요. 계획이 없던 교시도 체크할 수 있어요. 교시 이름을 누르면 일괄 체크해요.</p></div>${dateBar()}</div>`;
+  html += `<div class="row"><span class="seg" role="group" aria-label="남녀 구분">${[['all',`전체 ${all.length}`],['남',`남 ${gcount('남')}`],['여',`여 ${gcount('여')}`]].map(([v,l]) => `<button data-act="gfilter" data-v="${v}" aria-pressed="${S.gfilter===v}">${l}</button>`).join('')}</span></div>`;
+  if (date === S.today){
+    const nm = nowMin(), next = ps.find(p => toMin(p.start) - 10 > nm);
+    html += cur
+      ? `<div class="nowbar"><span class="dot"></span>지금 ${nowHHMM()} · ${esc(cur.label)} (${cur.start}~${cur.end}) 진행 중<span class="sub">파란 줄 칸을 체크하세요</span></div>`
+      : `<div class="nowbar"><span class="sub">지금 ${nowHHMM()} · ${next ? `다음 교시는 ${esc(next.label)} (${next.start}~${next.end})` : '오늘 교시가 모두 끝났어요'}</span></div>`;
+  }
+  if (!S.mgr) html += `<div class="notice">지금은 보기만 할 수 있어요. 체크하면 관리자 로그인 창이 떠요.</div>`;
+  if (S.bulk){
+    const p = ps.find(x => x.no === S.bulk);
+    const targets = list.filter(m => planVal(date, m.id, S.bulk) && !(chk(date, m.id, S.bulk)||{}).st);
+    html += `<div class="confirm"><span>${esc(p ? p.label : '')}에 참석 예정이고 아직 체크 안 한 ${S.gfilter==='all' ? '' : S.gfilter + '학생 '}${targets.length}명을 모두 <b>집중</b>으로 기록할까요?</span><button class="btn sm" data-act="bulkno">취소</button><button class="btn sm primary" data-act="bulkyes" ${targets.length?'':'disabled'}>일괄 집중</button></div>`;
+  }
+  if (!list.length){ el.innerHTML = html + `<div class="empty">${all.length ? '이 구분에 해당하는 회원이 없어요.' : '이 날 이용 중인 회원이 없어요.'}</div>`; return; }
+  html += `<div class="tablewrap"><table class="grid"><thead><tr><th class="name">회원</th>${ps.map(p => `<th${cur && cur.no===p.no ? ' class="now"' : ''}><button data-act="bulk" data-no="${p.no}" aria-label="${esc(p.label)} 일괄 체크">${cur && cur.no===p.no ? '<span class="nowtag">● 지금</span>' : ''}${esc(p.label)}<span class="t">${prange(p)}</span></button></th>`).join('')}</tr></thead><tbody>`;
+  const groups = S.gfilter === 'all' ? [['남', list.filter(m => m.gender === '남')], ['여', list.filter(m => m.gender === '여')], ['미입력', list.filter(m => m.gender !== '남' && m.gender !== '여')]] : [[S.gfilter, list]];
+  groups.forEach(([g, gl]) => { if (!gl.length) return;
+  if (S.gfilter === 'all') html += `<tr class="gh"><td class="name">${g === '미입력' ? '성별 미입력' : g + '학생'} ${gl.length}명</td><td colspan="${ps.length}"></td></tr>`;
+  gl.forEach(m => {
+    const wn = isSp(m) ? warnCount(m, termOn(m, date)) : 0;
+    html += `<tr><td class="name">${gBadge(m)}${esc(shortName(m))} ${isSp(m) ? '' : '<span class="badge">일반</span>'}<small>${[m.seat ? `좌석 ${esc(m.seat)}` : '', [m.school, m.grade].filter(Boolean).map(esc).join(' '), wn ? `<b style="color:${wn >= warnLimit() ? 'var(--st-noshow)' : 'var(--warn)'}">경고 ${wn}</b>` : ''].filter(Boolean).join(' · ') || '&nbsp;'}</small></td>`;
+    ps.forEach(p => {
+      const v = planVal(date, m.id, p.no), r = chk(date, m.id, p.no);
+      let cls = 'cell', style = '', inner;
+      if (r && r.st){ cls += ' st'; style = stVars(r.st); inner = `${STATUS[r.st].short}${r.st==='cafe' && r.cafe ? `<span class="s">${esc(r.cafe)}</span>` : (!v ? '<span class="s">계획 외</span>' : '')}`; }
+      else if (v && passed(date, p)){ cls += ' miss'; inner = `미체크<span class="s">${PLAN[v].short}</span>`; }
+      else if (v){ cls += ' plan'; inner = `${PLAN[v].short}<span class="s">예정</span>`; }
+      else { cls += ' off'; inner = '불참'; }
+      const pm = v ? `<span class="pm">${v==='in' ? '●' : '◐'}</span>` : '';
+      html += `<td${cur && cur.no===p.no ? ' class="now"' : ''}><button class="${cls}" style="${style}" data-act="cell" data-mid="${m.id}" data-no="${p.no}" data-date="${date}" aria-label="${esc(m.name)} ${esc(p.label)}">${pm}${r && r.phone ? '<span class="ph" title="휴대폰 미반납">📵</span>' : ''}${inner}</button></td>`;
+    });
+    html += `</tr>`;
+  }); });
+  html += `</tbody></table></div>
+  <div class="legend"><span>● 참석 계획</span><span>◐ 중간참석 계획</span><span><b style="background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)"></b>계획했는데 미체크</span>${STATUS_ORDER.map(k => `<span><b style="background:var(--st-${k})"></b>${STATUS[k].label}</span>`).join('')}<span>📵 휴대폰 미반납</span></div>`;
+  el.innerHTML = html;
+  const nowTh = el.querySelector('th.now'), key = `${date}|${cur ? cur.no : ''}`;
+  if (nowTh && key !== lastScrollKey){ const w = el.querySelector('.tablewrap'); if (w) w.scrollLeft = Math.max(0, nowTh.offsetLeft - 120); }
+  lastScrollKey = key;
+}
+let lastScrollKey = '';
+
+let sheet = null;
+function openSheet(date, mid, no){
+  const r = chk(date, mid, no) || {};
+  sheet = {date, mid, no:Number(no), err:'', d:{st:r.st||'', reason:r.reason||'', cafe:r.cafe||'', cafeText:r.cafeText||'', phone:!!r.phone, note:r.note||'', plan: planVal(date, mid, no), via:S.via}};
+  renderSheet();
+}
+function renderSheet(){
+  const host = document.getElementById('sheetHost');
+  if (!sheet){ host.innerHTML = ''; return; }
+  const m = S.members.find(x => x.id === sheet.mid), p = periods().find(x => x.no === sheet.no);
+  if (!m || !p){ sheet = null; host.innerHTML = ''; return; }
+  const d = sheet.d, r = chk(sheet.date, m.id, p.no), orig = planVal(sheet.date, m.id, p.no), adm = planAdm(sheet.date, m.id, p.no), s = STATUS[d.st];
+  const reasonUI = !s ? '' : s.reason === 'cafe'
+    ? `<div class="field">카페 이용 사유<span class="seg">${CAFE_REASONS.map(c => `<button data-act="dset" data-k="cafe" data-v="${c}" aria-pressed="${d.cafe===c}">${c}</button>`).join('')}</span></div>${d.cafe === '기타' ? `<label class="field" for="dCafeText">기타 내용<input id="dCafeText" type="text" data-draft="cafeText" value="${esc(d.cafeText)}" placeholder="예: 친구와 상담">${VOICE}</label>` : ''}`
+    : s.reason === 'text' ? `<label class="field" for="dReason">${s.reasonLabel}<input id="dReason" type="text" data-draft="reason" value="${esc(d.reason)}" placeholder="${d.st==='excused' ? '예: 학교 행사, 병원' : '예: 병원 진료, 조퇴'}">${VOICE}</label>` : '';
+  host.innerHTML = `<div class="scrim" data-act="closesheet"><div class="sheet" role="dialog" aria-label="출석 체크">
+    <div class="row between"><div><div class="eyebrow">${mdw(sheet.date)} · ${esc(p.label)} ${p.start}–${p.end}</div><h2>${gBadge(m)}${esc(m.name)}</h2>${(() => { if (sheet.date !== S.today) return ''; const c = currentPeriod(); return c && c.no === p.no ? '<span class="pill acc" style="display:inline-block;margin-top:4px">● 지금 진행 중인 교시</span>' : (c ? `<span class="pill" style="display:inline-block;margin-top:4px">지금은 ${esc(c.label)}</span>` : ''); })()}</div><button class="iconbtn" data-act="closesheet" aria-label="닫기">✕</button></div>
+    ${r && r.by ? `<p class="sub" style="margin:0">기록: ${esc(r.by)}${r.at ? ' · ' + esc(r.at) : ''}</p>` : ''}
+    <div class="field">학생 계획${adm ? ` <span style="font-weight:500">· ${esc(adm.by)} ${esc(adm.via)} 변경 ${esc(adm.at)}</span>` : ''}
+      <span class="seg">${[['','불참'],['in','참석'],['part','중간참석']].map(([v,l]) => `<button data-act="dset" data-k="plan" data-v="${v}" aria-pressed="${d.plan===v}">${l}</button>`).join('')}</span></div>
+    ${d.plan !== orig ? `<div class="field">계획 변경 경로<span class="seg">${VIA.map(v => `<button data-act="dset" data-k="via" data-v="${v}" aria-pressed="${d.via===v}">${v}</button>`).join('')}</span></div>` : ''}
+    <div class="field">실제 출석 <span style="font-weight:500">· 다시 누르면 선택이 풀려요</span></div>
+    <div class="stgrid">${STATUS_ORDER.map(k => `<button class="stb" style="${stVars(k)}" data-act="dset" data-k="st" data-v="${k}" aria-pressed="${d.st===k}">${STATUS[k].label}<small>${STATUS[k].hint}</small></button>`).join('')}</div>
+    ${reasonUI}
+    <label class="check" for="dPhone"><input type="checkbox" id="dPhone" data-draft="phone" ${d.phone?'checked':''}>휴대폰 미반납 <span class="sub" style="margin:0;font-weight:500">반납했으면 그대로 두세요</span></label>
+    <label class="field" for="dNote">관리자 메모 (리포트에 안 나가요)<textarea id="dNote" data-draft="note" placeholder="예: 20분쯤 졸아서 깨움">${esc(d.note)}</textarea>${VOICE}</label>
+    ${sheet.err ? `<p class="err">${esc(sheet.err)}</p>` : ''}
+    <div class="row between"><span>${r ? '<button class="btn ghost sm" data-act="sheetclear">체크 지우기</button>' : ''}</span><button class="btn primary" data-act="sheetsave">${S.mgr ? '저장' : '로그인하고 저장'}</button></div>
+  </div></div>`;
+}
+function saveSheet(){
+  const d = sheet.d, s = STATUS[d.st];
+  if (s && s.required && !d.reason.trim()){ sheet.err = '불참(연락)은 사유를 꼭 입력해 주세요.'; renderSheet(); return; }
+  if (s && s.reason === 'cafe' && !d.cafe){ sheet.err = '카페 이용 사유를 골라 주세요.'; renderSheet(); return; }
+  if (s && s.reason === 'cafe' && d.cafe === '기타' && !d.cafeText.trim()){ sheet.err = '기타 내용을 입력해 주세요.'; renderSheet(); return; }
+  requireLogin(() => {
+    const {date, mid, no} = sheet;
+    if (d.plan !== planVal(date, mid, no)){ const keep = S.via; S.via = d.via; setPlan(date, mid, no, d.plan); S.via = keep; }
+    let rec = null;
+    if (d.st || d.phone || d.note.trim()){
+      rec = {by:S.mgr.name, at:nowHHMM()};
+      if (d.st) rec.st = d.st;
+      if (s && s.reason === 'text' && d.reason.trim()) rec.reason = d.reason.trim();
+      if (s && s.reason === 'cafe'){ rec.cafe = d.cafe; if (d.cafe === '기타') rec.cafeText = d.cafeText.trim(); }
+      if (d.phone) rec.phone = true;
+      if (d.note.trim()) rec.note = d.note.trim();
+    }
+    setCheck(date, mid, no, rec);
+    sheet = null; renderSheet(); render(); toast(rec && rec.st ? `${STATUS[rec.st].label}(으)로 기록했어요` : '저장했어요');
+  });
+}
+
+/* ===== 학부모 리포트 ===== */
+const weekIndex = ws => Math.floor(diffDays('2026-01-05', ws) / 7);
+function msgIndex(m, ws){
+  const w = S.weekly[schedKey(ws, m.id)];
+  if (w && Number.isInteger(w.msgIdx)) return w.msgIdx % MESSAGES.length;
+  return ((weekIndex(ws) + strHash(m.id)) % MESSAGES.length + MESSAGES.length) % MESSAGES.length;
+}
+const encourage = (m, ws) => MESSAGES[msgIndex(m, ws)].replaceAll('{name}', shortName(m));
+const bar10 = r => { const k = Math.max(0, Math.min(10, Math.round(r*10))); return '▰'.repeat(k) + '▱'.repeat(10-k); };
+function reportText(m, ws, ver, cmtOverride){
+  const st = weekStats(m, ws), we = addDays(ws,6), w = S.weekly[schedKey(ws, m.id)] || {};
+  const comment = (cmtOverride ?? w.comment ?? '').trim();
+  const hr = '━━━━━━━━━━━━━━';
+  let t = `📘 ${S.settings.org} 주간 리포트\n${shortName(m)} 학생 | ${mdw(ws)}~${mdw(we)}\n${hr}\n`;
+  t += `⏱ 이번 주 학습  ${hm(st.studyMin)}\n`;
+  t += st.plannedN ? `🗓 계획 대비 출석  ${st.rate}%\n    계획 ${st.plannedN}교시 중 ${st.kept}교시 출석${st.extra ? ` (+계획 외 ${st.extra}교시)` : ''}\n` : `🗓 이번 주 계획  없음\n`;
+  if (isSp(m)){
+    const tt = termForWeek(m, ws), c = cumMin(m, we, tt), T = targetH(tt);
+    t += `🏁 ${T}시간 도전 ${weekNo(m, ws)}주차 / ${tt.weeks}주${termNo(m, tt) > 1 ? ` (${termNo(m, tt)}회차 연장)` : ''}\n    누적 ${hm(c)} / ${T}시간\n    ${bar10(c/(T*60))} ${Math.round(c/(T*60)*100)}%\n`;
+  }
+  t += `📱 휴대폰 미반납  ${st.phone ? st.phone + '회' : '없음'}\n`;
+  if (ver === 'detail'){
+    const ps = periods();
+    t += `\n📊 요일·교시별 (${ps.length ? ps[0].no : ''}~${ps.length ? ps[ps.length-1].no : ''}교시)\n`;
+    const sq = x => STATUS[x] ? STATUS[x].emoji : (x === 'wait' ? '🟦' : '⬜');
+    st.days.forEach(d => { if (d.active) t += `${DOW[dowOf(d.date)]} ${md(d.date).padEnd(5,' ')} ${d.row.map(sq).join('')} ${d.dayMin ? hm(d.dayMin) : ''}\n`; });
+    if (!st.days.some(d => d.active)) t += '기록 없음\n';
+    t += `🟩집중 🟨미흡 🟪지각 🟫카페 🟧이탈\n🟥불참(미연락) ⬛불참(연락) ⬜불참${st.unchecked ? ' 🟦확인 전' : ''}\n`;
+    const c = st.counts;
+    t += `\n📋 출결 요약\n집중 ${c.focus} · 미흡 ${c.weak} · 지각 ${c.late} · 카페 ${c.cafe} · 이탈 ${c.away}\n불참 ${c.noshow + c.excused} (미연락 ${c.noshow} · 연락 ${c.excused})\n`;
+    const phN = photosOf(m.id, ws).length; if (phN) t += `\n📸 학습 결과물 사진 ${phN}장 (함께 보내드려요)\n`;
+    if (st.notes.length) t += `\n🔎 특이사항\n` + st.notes.map(n => `· ${mdw(n.date)} ${n.label} ${STATUS[n.st].label}${n.why ? ' - ' + n.why : ''}`).join('\n') + '\n';
+  }
+  t += `${hr}\n💌 ${encourage(m, ws)}`;
+  if (comment) t += `\n\n✏️ 선생님 한마디\n${comment}`;
+  return t;
+}
+function renderReport(){
+  const el = document.getElementById('v-report');
+  if (!S.membersLoaded){ el.innerHTML = `<div class="empty">불러오는 중…</div>`; return; }
+  if (!S.members.length){ el.innerHTML = emptyMembers(); return; }
+  const ws = S.reportWeek, list = membersInWeek(ws);
+  const unsent = list.filter(m => !(S.weekly[schedKey(ws, m.id)]||{}).sent);
+  let html = mondayBanner() + `<div class="row between"><div><h2>학부모 리포트</h2><p class="sub">월~일 한 주 기록을 카카오톡 플러스친구로 보낼 글로 만들어요. 매주 월요일에 지난주 리포트를 보내요.</p></div>${weekBar('rweek', ws)}</div>
+  <div class="row between"><span class="seg">${[['simple','심플'],['detail','디테일']].map(([v,l]) => `<button data-act="ver" data-v="${v}" aria-pressed="${S.reportVer===v}">${l} 버전</button>`).join('')}</span>
+    <button class="btn ${S.batch?'primary':''}" data-act="batch">${S.batch ? '한 명씩 보기' : `미발송 ${unsent.length}명 모아보기`}</button></div>
+  <div class="chips">${list.map(m => { const w = S.weekly[schedKey(ws, m.id)]; return `<button class="chip ${w&&w.sent?'done':''}" data-act="reppick" data-mid="${m.id}" aria-pressed="${!S.batch && m.id===S.reportMid}">${w&&w.sent?'✓ ':''}${gBadge(m)}${esc(m.name)}</button>`; }).join('')}</div>`;
+  if (!list.length){ el.innerHTML = html + `<div class="empty">이 주에 이용한 회원이 없어요.</div>`; return; }
+  if (S.batch){
+    if (!unsent.length) html += `<div class="notice done">이 주 리포트를 모두 보냈어요.</div>`;
+    unsent.forEach(m => {
+      const st = weekStats(m, ws);
+      html += `<div class="panel"><div class="row between"><b>${gBadge(m)}${esc(m.name)}</b><span class="row" style="gap:6px">${st.unchecked ? `<span class="pill acc">미체크 ${st.unchecked}</span>` : ''}</span></div>
+        <div class="chatbg"><pre class="msg" id="msg_${m.id}">${esc(reportText(m, ws, S.reportVer))}</pre></div>
+        <div class="row"><button class="btn primary sm" data-act="copy" data-target="msg_${m.id}">메시지 복사</button><button class="btn sm" data-act="cardopen" data-mid="${m.id}">리포트 이미지</button><button class="btn sm" data-act="sent" data-mid="${m.id}">보냈어요 표시</button></div></div>`;
+    });
+    el.innerHTML = html; return;
+  }
+  if (!list.find(m => m.id === S.reportMid)) S.reportMid = list[0].id;
+  const m = list.find(x => x.id === S.reportMid), w = S.weekly[schedKey(ws, m.id)] || {}, st = weekStats(m, ws);
+  const tt = isSp(m) ? termForWeek(m, ws) : null, c = tt ? cumMin(m, addDays(ws,6), tt) : 0, T = tt ? targetH(tt) : 0;
+  html += `<div class="kpis">
+    <div class="kpi"><div class="l">이번 주 학습</div><div class="v">${hm(st.studyMin)}</div></div>
+    <div class="kpi"><div class="l">계획 대비 출석</div><div class="v">${st.rate}<small>% · ${st.kept}/${st.plannedN}교시</small></div></div>
+    <div class="kpi"><div class="l">${isSp(m) ? `${termNo(m, tt) > 1 ? termNo(m, tt) + '회차 · ' : ''}${T}시간 도전 ${weekNo(m, ws)}주차` : '회원 구분'}</div>${isSp(m) ? `<div class="v">${Math.round(c/(T*60)*100)}<small>% · ${hm(c)}</small></div><div class="prog" style="margin-top:6px"><i style="width:${Math.min(100, c/(T*60)*100)}%"></i></div>` : '<div class="v">일반</div>'}</div>
+    <div class="kpi ${st.phone || st.unchecked ? 'alert' : ''}"><div class="l">폰 미반납 · 미체크${isSp(m) && warnCount(m, tt) ? ` · <b style="color:var(--warn)">경고 ${warnCount(m, tt)}</b>` : ''}</div><div class="v">${st.phone}<small>회</small> · ${st.unchecked}<small>교시</small></div></div>
+  </div>
+  <div class="split">
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <div class="chatbg"><p class="from">${esc(S.settings.org)} · 카카오톡 미리보기 · ${S.reportVer==='simple'?'심플':'디테일'}</p><pre class="msg" id="msgOut">${esc(reportText(m, ws, S.reportVer))}</pre></div>
+      <div class="row"><button class="btn primary" data-act="copy" data-target="msgOut">메시지 복사</button><button class="btn" data-act="cardopen" data-mid="${m.id}">리포트 이미지</button><button class="btn" data-act="sent" data-mid="${m.id}">${w.sent ? '발송 표시 취소' : '보냈어요 표시'}</button></div>
+      ${w.sent ? `<span class="pill good" style="align-self:flex-start">발송 완료 ${esc(w.sentAt||'')} · ${esc(w.sentBy||'')}</span>` : ''}
+    </div>
+    <div class="panel">
+      <div class="field">이번 주 독려 문구 (매주 자동으로 바뀌어요)<div class="encour">${esc(encourage(m, ws))}</div><span><button class="btn ghost sm" data-act="shuffle" data-mid="${m.id}">다른 문장으로 바꾸기</button></span></div>
+      <label class="field" for="cmtIn">선생님 한마디 (선택)<textarea id="cmtIn" data-key="${schedKey(ws, m.id)}" placeholder="${S.mgr ? '예: 수학 집중도가 좋아졌어요.' : '입력하려면 관리자 로그인이 필요해요'}" ${S.mgr ? '' : 'readonly'}>${esc(w.comment||'')}</textarea>${S.mgr ? VOICE : ''}</label>
+      ${st.unchecked ? `<p class="sub" style="margin:0;color:var(--warn)">계획했는데 체크하지 않은 교시가 ${st.unchecked}개 있어요. 출석 체크를 마치고 보내세요.</p>` : ''}
+    </div>
+  </div>
+  ${(() => { const ph = photosOf(m.id, ws); return `<div class="panel"><div class="row between"><h3>📸 ${weekTitle(m, ws)} 학습 결과물 ${ph.length}장</h3><span class="sub" style="margin:0">사진을 눌러 크게 보고, 길게 눌러 저장하면 카톡으로 함께 보낼 수 있어요</span></div>${ph.length ? `<div class="pgrid">${thumbs(ph)}</div>` : '<p class="sub" style="margin:0">이 주에 올라온 사진이 없어요. 회원 학습일지 작성 화면에서 올릴 수 있어요.</p>'}</div>`; })()}
+  ${allWeeksPanel(m)}`;
+  el.innerHTML = html;
+}
+function saveWeekly(ws, mid, patch){
+  const key = schedKey(ws, mid);
+  const next = {week:ws, mid, sent:false, sentAt:'', sentBy:'', comment:'', ...(S.weekly[key]||{}), ...patch};
+  S.weekly[key] = next; write('weekly/'+key, next);
+}
+let cmtTimer;
+function saveComment(){
+  clearTimeout(cmtTimer);
+  const el = document.getElementById('cmtIn'); if (!el || !S.mgr) return;
+  const key = el.dataset.key, cur = S.weekly[key] || {};
+  if ((cur.comment||'') === el.value) return;
+  saveWeekly(key.slice(0,10), key.slice(11), {comment: el.value});
+}
+
+/* ===== 리포트 이미지 ===== */
+const CARD = {bg:'#FFFFFF', band:'#233F6B', gold:'#D9B265', ink:'#141C28', muted:'#5A6676', line:'#D3DAE3', sunk:'#EEF1F5', accent:'#233F6B', accentSoft:'#E1E8F3'};
+const FB = '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif', FD = '"Do Hyeon","IBM Plex Sans KR",sans-serif';
+let cardCtx = null;
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function wrapLines(ctx, text, maxW){
+  const out = [];
+  String(text||'').split('\n').forEach(par => {
+    let line = '';
+    for (const ch of par){
+      if (ctx.measureText(line + ch).width > maxW && line){
+        const sp = line.lastIndexOf(' ');
+        if (sp > line.length*0.5){ out.push(line.slice(0,sp)); line = line.slice(sp+1) + ch; } else { out.push(line); line = ch === ' ' ? '' : ch; }
+      } else line += ch;
+    }
+    out.push(line);
+  });
+  return out;
+}
+async function makeCard(mid){
+  try { await Promise.race([Promise.all([document.fonts.load(`600 30px ${FB}`), document.fonts.load(`60px ${FD}`)]), new Promise(r => setTimeout(r, 2500))]); } catch(e){}
+  const m = S.members.find(x => x.id === mid), ws = S.reportWeek, st = weekStats(m, ws), w = S.weekly[schedKey(ws, mid)] || {};
+  const ps = periods(), W = 1080, P = 64, inner = W - 2*P;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 3200;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = CARD.bg; ctx.fillRect(0,0,W,3200);
+  ctx.fillStyle = CARD.band; ctx.fillRect(0,0,W,250);
+  ctx.fillStyle = CARD.gold; ctx.fillRect(P, 50, 44, 6);
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = `600 26px ${FB}`; ctx.fillText(S.settings.org, P, 96);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `62px ${FD}`; ctx.fillText('주간 학습 리포트', P, 166);
+  ctx.font = `600 30px ${FB}`; ctx.fillText(`${shortName(m)} 학생 · ${mdw(ws)}~${mdw(addDays(ws,6))}`, P, 216);
+  let y = 290;
+  const tw = (inner-24)/2, th = 140;
+  const tiles = [
+    ['이번 주 학습', hm(st.studyMin), `계획 ${hm(st.plannedMin)}`],
+    ['계획 대비 출석', `${st.rate}%`, st.plannedN ? `${st.plannedN}교시 중 ${st.kept}교시` : '계획 없음'],
+    ['휴대폰 미반납', st.phone ? `${st.phone}회` : '없음', ''],
+    ['불참', `${st.counts.noshow + st.counts.excused}교시`, `미연락 ${st.counts.noshow} · 연락 ${st.counts.excused}`],
+  ];
+  tiles.forEach((t,i) => {
+    const x = P + (i%2)*(tw+24), ty = y + Math.floor(i/2)*(th+20);
+    rr(ctx,x,ty,tw,th,18); ctx.fillStyle = CARD.sunk; ctx.fill();
+    ctx.fillStyle = CARD.muted; ctx.font = `600 24px ${FB}`; ctx.fillText(t[0], x+28, ty+44);
+    ctx.fillStyle = CARD.ink; ctx.font = `54px ${FD}`; ctx.fillText(t[1], x+28, ty+108);
+    if (t[2]){ ctx.fillStyle = CARD.muted; ctx.font = `21px ${FB}`; ctx.textAlign = 'right'; ctx.fillText(t[2], x+tw-24, ty+44); ctx.textAlign = 'left'; }
+  });
+  y += 2*th + 20 + 40;
+  if (isSp(m)){
+    const tt = termForWeek(m, ws), c = cumMin(m, addDays(ws,6), tt), T = targetH(tt), r = Math.min(1, c/(T*60));
+    rr(ctx, P, y, inner, 150, 18); ctx.fillStyle = CARD.accentSoft; ctx.fill();
+    ctx.fillStyle = CARD.accent; ctx.font = `600 26px ${FB}`; ctx.fillText(`${T}시간 도전 · ${weekNo(m, ws)}주차 / ${tt.weeks}주${termNo(m, tt) > 1 ? ` · ${termNo(m, tt)}회차` : ''}`, P+28, y+52);
+    ctx.fillStyle = CARD.ink; ctx.textAlign = 'right'; ctx.fillText(`누적 ${hm(c)} (${Math.round(c/(T*60)*100)}%)`, P+inner-28, y+52); ctx.textAlign = 'left';
+    rr(ctx, P+28, y+84, inner-56, 32, 16); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    if (r > 0){ rr(ctx, P+28, y+84, Math.max(32, (inner-56)*r), 32, 16); ctx.fillStyle = CARD.accent; ctx.fill(); }
+    y += 150 + 64;
+  } else y += 24;
+  ctx.fillStyle = CARD.ink; ctx.font = `600 30px ${FB}`; ctx.fillText('요일·교시별 기록', P, y); y += 40;
+  const lw = 130, gap = 10, cw = (inner - lw - gap*(ps.length-1)) / Math.max(1, ps.length);
+  ctx.font = `600 22px ${FB}`; ctx.fillStyle = CARD.muted; ctx.textAlign = 'center';
+  ps.forEach((p,j) => ctx.fillText(p.label, P + lw + j*(cw+gap) + cw/2, y));
+  ctx.textAlign = 'left'; y += 20;
+  st.days.forEach(d => {
+    ctx.fillStyle = d.active ? CARD.ink : CARD.muted; ctx.font = `600 24px ${FB}`;
+    ctx.fillText(`${DOW[dowOf(d.date)]} ${md(d.date)}`, P, y+32);
+    d.row.forEach((x,j) => {
+      const cx = P + lw + j*(cw+gap); rr(ctx, cx, y, cw, 44, 10);
+      if (STATUS[x]){ ctx.fillStyle = STATUS[x].hex; ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.font = `600 ${STATUS[x].short.length > 2 ? 18 : 20}px ${FB}`; ctx.textAlign = 'center'; ctx.fillText(STATUS[x].short, cx+cw/2, y+29); ctx.textAlign = 'left'; }
+      else if (x === 'wait'){ ctx.fillStyle = CARD.accentSoft; ctx.fill(); }
+      else { ctx.fillStyle = CARD.sunk; ctx.fill(); }
+    });
+    y += 56;
+  });
+  y += 34;
+  let lx = P; ctx.font = `21px ${FB}`;
+  STATUS_ORDER.forEach(k => {
+    const t = STATUS[k].label, wdt = 28 + ctx.measureText(t).width + 22;
+    if (lx + wdt > P + inner){ lx = P; y += 36; }
+    rr(ctx, lx, y-18, 20, 20, 5); ctx.fillStyle = STATUS[k].hex; ctx.fill();
+    ctx.fillStyle = CARD.muted; ctx.fillText(t, lx+28, y); lx += wdt;
+  });
+  y += 64;
+  if (st.notes.length){
+    ctx.fillStyle = CARD.ink; ctx.font = `600 30px ${FB}`; ctx.fillText('특이사항', P, y); y += 8;
+    ctx.font = `24px ${FB}`;
+    st.notes.slice(0,6).forEach(n => { y += 42; ctx.fillStyle = STATUS[n.st].hex; ctx.fillText('●', P, y); ctx.fillStyle = CARD.ink; ctx.fillText(`${mdw(n.date)} ${n.label} ${STATUS[n.st].label}${n.why ? ' - ' + n.why : ''}`, P+32, y); });
+    y += 60;
+  }
+  ctx.font = `29px ${FB}`;
+  const msg = encourage(m, ws) + (w.comment && w.comment.trim() ? `\n\n${w.comment.trim()}` : '');
+  const lines = wrapLines(ctx, msg, inner - 64);
+  const bh = 70 + lines.length*44 + 24;
+  rr(ctx, P, y, inner, bh, 18); ctx.fillStyle = '#FBF5E8'; ctx.fill();
+  ctx.fillStyle = '#8A6420'; ctx.font = `600 24px ${FB}`; ctx.fillText('선생님이 전하는 말', P+32, y+48);
+  ctx.fillStyle = CARD.ink; ctx.font = `29px ${FB}`; lines.forEach((l,i) => ctx.fillText(l, P+32, y+98+i*44));
+  y += bh + 40;
+  ctx.strokeStyle = CARD.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P,y); ctx.lineTo(W-P,y); ctx.stroke();
+  ctx.fillStyle = CARD.muted; ctx.font = `21px ${FB}`; ctx.fillText('학습시간은 관리자가 확인한 출석 교시 기준이에요. (지각·카페·이탈은 절반 인정)', P, y+42);
+  y += 76;
+  const out = document.createElement('canvas'); out.width = W; out.height = y;
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return {canvas: out, name: `${shortName(m)}_${md(ws).replace('/','월')}일주_리포트.png`};
+}
+async function openCard(mid){
+  cardCtx = {mid, loading:true}; renderCard();
+  const {canvas, name} = await makeCard(mid);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  cardCtx = {mid, name, blob, url: canvas.toDataURL('image/png')}; renderCard();
+}
+function renderCard(){
+  const host = document.getElementById('cardHost');
+  if (!cardCtx){ host.innerHTML = ''; return; }
+  const m = S.members.find(x => x.id === cardCtx.mid) || {name:''};
+  host.innerHTML = `<div class="scrim" data-act="cardclose"><div class="sheet" role="dialog" aria-label="리포트 이미지">
+    <div class="row between"><div><div class="eyebrow">리포트 이미지</div><h2>${esc(m.name)}</h2></div><button class="iconbtn" data-act="cardclose" aria-label="닫기">✕</button></div>
+    ${cardCtx.loading ? '<div class="empty">이미지를 만드는 중…</div>' : `<img class="cardimg" src="${cardCtx.url}" alt="${esc(m.name)} 주간 학습 리포트 이미지">`}
+    <div class="row">${downloads ? `<button class="btn primary" data-act="cardsave" ${cardCtx.loading?'disabled':''}>이미지 저장·공유</button>` : ''}<button class="btn ${downloads?'':'primary'}" data-act="cardcopy" ${cardCtx.loading?'disabled':''}>이미지 복사</button></div>
+    <p class="sub" style="margin:0">휴대폰 앱에서 저장·공유를 누르면 공유 창에서 카카오톡을 고를 수 있어요. 버튼이 안 되면 이미지를 길게 눌러 저장하세요.</p>
+  </div></div>`;
+}
+
+/* ===== 학생별 전체 주차 통계 (관리자 전용) ===== */
+function memberWeeks(m){
+  const out = [], cap = mondayOf(S.today);
+  if (isSp(m)){
+    terms(m).forEach((t, ti) => { for (let i=0;i<t.weeks;i++){ const ws = addDays(mondayOf(t.start), i*7); if (ws > cap) break; out.push({ws, term:ti+1, wk:i+1, weeks:t.weeks, t}); } });
+  } else if (m.start){
+    for (let ws = mondayOf(m.start), i = 1; ws <= cap && i <= 104; ws = addDays(ws,7), i++) out.push({ws, term:0, wk:i, weeks:0, t:null});
+  }
+  return out;
+}
+async function loadMemberAll(mid){
+  if (!db || S.allLoaded[mid]) return;
+  S.allLoaded[mid] = 'loading';
+  const merge = (store, prefix) => snap => snap.docs.forEach(d => { if (!dirty[prefix+d.id]) store[d.id] = d.data(); });
+  try {
+    await Promise.all([
+      db.collection('checks').where('mid','==',mid).get().then(merge(S.checks,'checks/')),
+      db.collection('schedules').where('mid','==',mid).get().then(merge(S.sched,'schedules/')),
+      db.collection('weekly').where('mid','==',mid).get().then(merge(S.weekly,'weekly/')),
+      db.collection('photos').where('mid','==',mid).get().then(merge(S.photos,'photos/')),
+    ]);
+    S.allLoaded[mid] = true;
+  } catch(e){ S.allLoaded[mid] = false; }
+  if (S.tab === 'report') render();
+}
+function allWeeksPanel(m){
+  const head = `<div class="row between"><h3>📊 ${gBadge(m)}${esc(shortName(m))} 학생 전체 주차별 통계</h3><span class="pill acc">관리자 전용 · 학부모에게 안 나가요</span></div>`;
+  if (!S.mgr) return `<div class="panel">${head}<div class="row"><span class="sub" style="margin:0">관리자 로그인 후에 볼 수 있어요.</span><button class="btn sm primary" data-act="login">관리자 로그인</button></div></div>`;
+  if (db && !S.allLoaded[m.id]){ setTimeout(() => loadMemberAll(m.id), 0); }
+  const weeks = memberWeeks(m);
+  if (!weeks.length) return `<div class="panel">${head}<p class="sub" style="margin:0">아직 시작한 주차가 없어요.</p></div>`;
+  const rows = weeks.map(w => ({...w, st: weekStats(m, w.ws), photos: photosOf(m.id, w.ws).length, sent: !!(S.weekly[schedKey(w.ws, m.id)]||{}).sent, target: isSp(m) ? targetH(w.t) / w.weeks : 0}));
+  const tot = {plannedN:0, kept:0, studyMin:0, plannedMin:0, phone:0, photos:0, sent:0, c:{}};
+  STATUS_ORDER.forEach(k => tot.c[k] = 0);
+  rows.forEach(r => { tot.plannedN += r.st.plannedN; tot.kept += r.st.kept; tot.studyMin += r.st.studyMin; tot.plannedMin += r.st.plannedMin; tot.phone += r.st.phone; tot.photos += r.photos; tot.sent += r.sent ? 1 : 0; STATUS_ORDER.forEach(k => tot.c[k] += r.st.counts[k]); });
+  const curWs = mondayOf(S.today), maxH = Math.max(1, ...rows.map(r => Math.max(r.st.studyMin/60, r.target, r.st.plannedMin/60)));
+  const avg = tot.studyMin / rows.length, focusN = tot.c.focus + tot.c.weak + tot.c.late + tot.c.cafe + tot.c.away + tot.c.noshow + tot.c.excused;
+  const label = r => r.term ? `${r.term > 1 ? r.term + '회차 ' : ''}${r.wk}주차` : `${r.wk}주`;
+  let h = `<div class="panel">${head}
+    ${S.allLoaded[m.id] === 'loading' ? '<p class="sub" style="margin:0">지난 주차 기록을 불러오는 중…</p>' : ''}
+    <div class="kpis">
+      <div class="kpi"><div class="l">전체 학습시간</div><div class="v">${hm(tot.studyMin)}</div></div>
+      <div class="kpi"><div class="l">주 평균</div><div class="v">${hm(avg)}<small>· ${rows.length}주</small></div></div>
+      <div class="kpi"><div class="l">전체 계획 대비 출석</div><div class="v">${tot.plannedN ? Math.round(tot.kept/tot.plannedN*100) : 0}<small>% · ${tot.kept}/${tot.plannedN}교시</small></div></div>
+      <div class="kpi"><div class="l">집중 비율 · 폰 미반납</div><div class="v">${focusN ? Math.round(tot.c.focus/focusN*100) : 0}<small>%</small> · ${tot.phone}<small>회</small></div></div>
+    </div>
+    <div><div class="eyebrow" style="margin-bottom:8px">주차별 학습시간${isSp(m) ? ' · 세로선 = 주 목표' : ''}</div><div class="wbars">
+      ${rows.map(r => { const hh = r.st.studyMin/60, low = r.target && hh < r.target*0.8 && r.ws < curWs; return `<div class="wbar ${r.ws === curWs ? 'cur' : ''}"><span class="lb">${label(r)}<small>${md(r.ws)}~${md(addDays(r.ws,6))}${r.ws === curWs ? '<br>진행 중' : ''}</small></span><span class="tr"><i class="${low ? 'low' : ''}" style="width:${hh/maxH*100}%"></i>${r.target ? `<b style="left:${r.target/maxH*100}%"></b>` : ''}</span><span class="vv">${hm(r.st.studyMin)}</span></div>`; }).join('')}
+    </div>${isSp(m) ? '<p class="sub" style="margin:6px 0 0">주황 막대 = 지난 주차 중 주 목표의 80%에 못 미친 주</p>' : ''}</div>
+    <div class="tablewrap"><table class="stable"><thead><tr><th>주차</th><th>기간</th><th>계획</th><th>학습</th><th>출석률</th><th>집중</th><th>미흡</th><th>지각</th><th>카페</th><th>이탈</th><th>미연락(경고)</th><th>연락</th><th>📵</th><th>사진</th><th>리포트</th></tr></thead><tbody>
+      ${rows.map(r => { const c = r.st.counts; return `<tr class="${r.ws === curWs ? 'cur' : ''}${r.ws === S.reportWeek ? ' sel' : ''}" data-act="rweekset" data-ws="${r.ws}" style="cursor:pointer"><td>${label(r)}</td><td>${md(r.ws)}~${md(addDays(r.ws,6))}</td><td>${hm(r.st.plannedMin)}</td><td>${hm(r.st.studyMin)}</td><td class="${r.st.plannedN && r.st.rate < 80 && r.ws < curWs ? 'bad' : ''}">${r.st.plannedN ? r.st.rate + '%' : '-'}</td><td>${c.focus}</td><td>${c.weak}</td><td>${c.late}</td><td>${c.cafe}</td><td>${c.away}</td><td class="${c.noshow ? 'bad' : ''}">${c.noshow}</td><td>${c.excused}</td><td class="${r.st.phone ? 'bad' : ''}">${r.st.phone}</td><td>${r.photos}</td><td>${r.sent ? '✓' : (r.ws < curWs ? '<span style="color:var(--warn)">미발송</span>' : '-')}</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td>합계</td><td>${rows.length}주</td><td>${hm(tot.plannedMin)}</td><td>${hm(tot.studyMin)}</td><td>${tot.plannedN ? Math.round(tot.kept/tot.plannedN*100) + '%' : '-'}</td>${STATUS_ORDER.map(k => `<td>${tot.c[k]}</td>`).join('')}<td>${tot.phone}</td><td>${tot.photos}</td><td>${tot.sent}/${rows.filter(r => r.ws < curWs).length}</td></tr></tfoot></table></div>
+    <p class="sub" style="margin:0">학습시간은 출석 판정 기준(지각·카페·이탈 50%)으로 계산해요. 표의 줄을 누르면 그 주차 리포트로 바뀌어요.</p>
+  </div>`;
+  return h;
+}
+
+/* ===== 학습 결과물 사진 ===== */
+async function shrinkImage(file){
+  try {
+    const bmp = await createImageBitmap(file);
+    const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width*sc); c.height = Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    if (blob) return blob;
+  } catch(e){}
+  if (['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) return file;
+  throw {code:'unsupported_type'};
+}
+async function uploadPhotos(files){
+  const m = S.members.find(x => x.id === S.planMid); if (!m || !files.length) return;
+  const ws = S.planWeek, we = addDays(ws,6), date = S.today < we ? S.today : we, caption = ((document.getElementById('photoCap')||{}).value || '').trim();
+  const kind = S.photoKind, by = S.mgr ? S.mgr.name : '학생';
+  S.uploading = {done:0, total:files.length}; renderPlan();
+  let ok = 0, fail = '';
+  for (const f of files){
+    try {
+      const blob = await shrinkImage(f);
+      const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      const rec = {mid:m.id, date, week:ws, kind, caption, by, at:`${md(S.today)} ${nowHHMM()}`};
+      if (assetsNs){ const r = await assetsNs.upload(blob, {type: blob.type || 'image/jpeg'}); rec.assetId = r.id; S.photos[id] = rec; write('photos/'+id, rec); }
+      else if (!db){ S.photos[id] = {...rec, localUrl: URL.createObjectURL(blob)}; }
+      else throw {code:'not_granted'};
+      ok++;
+    } catch(e){
+      const c = e && e.code;
+      fail = c === 'too_large' ? '사진이 너무 커요 (20MB 이하)' : c === 'unsupported_type' ? '이 형식의 사진은 올릴 수 없어요. JPG·PNG로 바꿔 주세요' : c === 'quota_or_state' ? '사진 저장 공간이 가득 찼어요' : c === 'rate_limited' ? '너무 빨리 올리고 있어요. 잠시 후 다시 해 주세요' : c === 'not_granted' ? '이 계정은 사진을 올릴 권한이 없어요' : '사진을 올리지 못했어요. 잠시 후 다시 해 주세요';
+      if (c === 'quota_or_state' || c === 'not_granted') break;
+    }
+    S.uploading.done++; renderPlan();
+  }
+  S.uploading = null; render();
+  toast(fail ? (ok ? `${ok}장 올렸어요. ${fail}` : fail) : `사진 ${ok}장을 올렸어요`);
+}
+function renderPhoto(){
+  const host = document.getElementById('photoHost');
+  const p = S.photoView && S.photos[S.photoView];
+  if (!p){ S.photoView = null; host.innerHTML = ''; return; }
+  const m = S.members.find(x => x.id === p.mid) || {name:''};
+  host.innerHTML = `<div class="scrim" data-act="photoclose"><div class="sheet" role="dialog" aria-label="학습 결과물 사진" style="max-width:720px">
+    <div class="row between"><div><div class="eyebrow">${weekTitle(m.id ? m : {type:'general'}, p.week)} · ${esc(p.kind||'')}</div><h2>${gBadge(m)}${esc(m.name)}</h2></div><button class="iconbtn" data-act="photoclose" aria-label="닫기">✕</button></div>
+    <img class="bigimg" src="${esc(photoSrc(p))}" alt="${esc(m.name)} ${esc(p.kind||'')} 사진" onerror="this.alt='사진을 불러오지 못했어요'">
+    ${p.caption ? `<p style="margin:0">${esc(p.caption)}</p>` : ''}
+    <p class="sub" style="margin:0">올린 사람 ${esc(p.by||'')} · ${esc(p.at||'')} 등록 · 길게 눌러 저장할 수 있어요</p>
+    ${S.photoDel ? `<div class="confirm"><span>이 사진을 삭제할까요? 되돌릴 수 없어요.</span><button class="btn sm" data-act="photodelno">취소</button><button class="btn sm danger" data-act="photodelyes">삭제</button></div>` : `<div class="row"><button class="btn ghost sm" data-act="photodel">사진 삭제</button></div>`}
+  </div></div>`;
+}
+
+/* ===== 회원·설정 ===== */
+function nextMonday(){ return dowOf(S.today) === 1 ? S.today : addDays(mondayOf(S.today), 7); }
+function memberStatus(m){
+  if (!isSp(m)) return '';
+  if (S.today < firstStart(m)) return '<span class="pill acc">시작 전</span>';
+  if (S.today > memberEnd(m)) return '<span class="pill">종료</span>';
+  if (!termOn(m, S.today)) return '<span class="pill acc">다음 회차 대기</span>';
+  const left = diffDays(S.today, memberEnd(m));
+  return left <= 6 ? `<span class="pill warn">종료 D-${left}</span>` : '<span class="pill good">이용 중</span>';
+}
+function rangeText(type, weeks, start){
+  if (type === 'general') return '일반회원은 기간 없이 관리해요. (세부 기능 추후 확정)';
+  if (!start) return '시작일을 골라 주세요';
+  return `이용 기간 ${mdw(start)} ~ ${mdw(addDays(start, weeks*7-1))} · 목표 ${targetH({weeks})}시간${dowOf(start)!==1 ? ' · 시작일이 월요일이 아니에요' : ''}`;
+}
+function extDefaultStart(m){ const after = addDays(memberEnd(m), 1); return after >= S.today ? after : nextMonday(); }
+function extPanel(){
+  const m = S.members.find(x => x.id === S.extMid); if (!m) return '';
+  const lt = terms(m).at(-1), x = S.ext || {weeks:4, start:extDefaultStart(m), memo:''};
+  return `<div class="panel" id="extPanel" style="border-color:var(--accent)">
+    <div class="row between"><h3>이용 연장 · ${gBadge(m)}${esc(m.name)}</h3><button class="btn ghost sm" data-act="extclose">닫기</button></div>
+    <p class="sub" style="margin:0">지금까지 ${terms(m).length}회차 · 마지막 회차 ${md(lt.start)}~${md(tEnd(lt))} (${lt.weeks}주)</p>
+    ${warnCount(m, lt) >= warnLimit() ? `<div class="notice warn"><b>경고 ${warnCount(m, lt)}회</b> · 경고 ${warnLimit()}회 이상이면 스파르타100 재등록 불가예요. 원장님만 예외로 연장할 수 있어요.</div>` : (warnCount(m, lt) ? `<p class="sub" style="margin:0">지난 회차 경고 ${warnCount(m, lt)}회</p>` : '')}
+    <div class="form">
+      <div class="field">연장 주차<span class="seg">${[1,2,3,4].map(n => `<button type="button" data-act="xweeks" data-v="${n}" aria-pressed="${x.weeks===n}">${n}주</button>`).join('')}</span></div>
+      <label class="field" for="xStart">연장 시작일<input id="xStart" type="date" value="${esc(x.start)}"></label>
+      <label class="field full" for="xMemo">메모 (결제·상담 내용 등)<input id="xMemo" type="text" value="${esc(x.memo)}" placeholder="예: 4주 연장 결제, 수학 집중 요청">${VOICE}</label>
+    </div>
+    <p class="sub" id="xRange" style="margin:0">${extRangeText(m, x)}</p>
+    <div class="row"><button class="btn primary" data-act="extsave">${terms(m).length + 1}회차로 연장</button><button class="btn ghost" data-act="extclose">취소</button></div>
+  </div>`;
+}
+function extRangeText(m, x){
+  if (!x.start) return '연장 시작일을 골라 주세요.';
+  const end = memberEnd(m), gap = diffDays(end, x.start) - 1;
+  if (x.start <= end) return `⚠ 연장 시작일이 지금 이용 기간(~${mdw(end)})과 겹쳐요. ${mdw(addDays(end,1))} 이후로 정해 주세요.`;
+  return `새 기간 ${mdw(x.start)} ~ ${mdw(addDays(x.start, x.weeks*7-1))} · 목표 ${targetH({weeks:x.weeks})}시간${gap > 0 ? ` · 기존 종료 후 ${gap}일 쉬고 시작` : ' · 끊김 없이 이어져요'}${dowOf(x.start)!==1 ? ' · 시작일이 월요일이 아니에요' : ''}`;
+}
+function histTable(m){
+  const ts = terms(m); let totW = 0, totM = 0;
+  const rows = ts.map((t, i) => {
+    const mins = cumMin(m, tEnd(t) < S.today ? tEnd(t) : S.today, t); totW += t.weeks; totM += mins;
+    const now = S.today >= t.start && S.today <= tEnd(t), T = targetH(t);
+    return `<tr${now ? ' class="cur"' : ''}><td>${i+1}회차${now ? ' <span class="pill good">이용 중</span>' : (S.today < t.start ? ' <span class="pill acc">예정</span>' : '')}</td><td>${t.kind === 'ext' ? '연장' : '신규'}</td><td class="mono">${md(t.start)}~${md(tEnd(t))}</td><td>${t.weeks}주</td><td class="mono">${S.today < t.start ? '-' : `${hm(mins)} / ${T}시간 (${Math.round(mins/(T*60)*100)}%)`}</td><td>${warnCount(m, t) ? `<b style="color:${warnCount(m, t) >= warnLimit() ? 'var(--st-noshow)' : 'var(--warn)'}">${warnCount(m, t)}회</b>` : '0'}</td><td>${esc(t.by || '')}${t.at ? `<br><span class="sub mono" style="margin:0">${esc(t.at)}</span>` : ''}</td><td>${esc(t.memo || '')}</td></tr>`;
+  }).join('');
+  const last = ts.at(-1), canUndo = ts.length > 1 && last.kind === 'ext';
+  return `<div class="hist"><div class="tablewrap"><table class="htable"><thead><tr><th>회차</th><th>구분</th><th>기간</th><th>주</th><th>학습 실적 / 목표</th><th>경고</th><th>처리</th><th>메모</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">합계 ${ts.length}회차</td><td>${totW}주</td><td class="mono">${hm(totM)}</td><td colspan="3"></td></tr></tfoot></table></div>
+    ${S.histLoading === m.id ? '<p class="sub" style="margin:0">지난 기록을 불러오는 중…</p>' : ''}
+    ${canUndo ? (S.undoConfirm === m.id ? `<div class="confirm"><span>${ts.length}회차 연장(${md(last.start)}~${md(tEnd(last))})을 취소할까요? 그 기간 출석 기록은 남아요.</span><button class="btn sm" data-act="undono">아니요</button><button class="btn sm danger" data-act="undoyes" data-mid="${m.id}">연장 취소</button></div>` : `<button class="btn ghost sm" data-act="undoask" data-mid="${m.id}" style="align-self:flex-start">마지막 연장 취소</button>`) : ''}</div>`;
+}
+async function loadMemberChecks(mid){
+  if (!db) return;
+  S.histLoading = mid; renderSettings();
+  try { const snap = await db.collection('checks').where('mid','==',mid).get(); snap.docs.forEach(d => { if (!dirty['checks/'+d.id]) S.checks[d.id] = d.data(); }); } catch(e){}
+  S.histLoading = null; if (S.tab === 'members') renderSettings();
+}
+function saveMemberTerms(m, list){
+  const rec = {...m}; delete rec.id;
+  rec.terms = list; rec.start = list[0].start; rec.weeks = list.reduce((a,t) => a + t.weeks, 0);
+  const next = {id:m.id, ...rec};
+  S.members = S.members.map(x => x.id === m.id ? next : x);
+  write('members/'+m.id, rec);
+}
+
+function renderSettings(){
+  const isMem = S.tab === 'members';
+  const el = document.getElementById(isMem ? 'v-members' : 'v-settings');
+  const st = S.settings, edit = S.members.find(m => m.id === S.editMid);
+  const lt = edit && isSp(edit) ? terms(edit).at(-1) : null;
+  const f = edit ? {...edit, weeks: lt ? lt.weeks : 4, start: lt ? lt.start : (edit.start || nextMonday())} : {type:'sp100', gender:'남', name:'', school:'', grade:'', parentPhone:'', studentPhone:'', weeks:4, start: nextMonday(), memo:''};
+  const multi = edit && isSp(edit) && terms(edit).length > 1;
+  const owner = S.mgr && S.mgr.role === 'owner', mgrs = st.managers || [];
+  const gen = f.type === 'general';
+  const memHtml = `
+  <div><h2>회원 등록</h2><p class="sub">새 회원을 등록하고, 연장·이력을 관리해요. 저장할 때 관리자 로그인이 필요해요.</p></div>
+  <div class="panel" id="memberForm">
+    <div class="row between"><h3>${edit ? `회원 수정 · ${esc(edit.name)}` : '회원 등록'}</h3>${edit ? '<button class="btn ghost sm" data-act="editcancel">새 회원 등록으로</button>' : ''}</div>
+    <form id="mForm" class="form">
+      <div class="field full">회원 구분<span class="seg"><button type="button" data-act="ftype" data-v="sp100" aria-pressed="${!gen}">스파르타100</button><button type="button" data-act="ftype" data-v="general" aria-pressed="${gen}">일반회원</button></span><input type="hidden" id="fType" value="${gen?'general':'sp100'}"></div>
+      <label class="field" for="fName">이름<input id="fName" type="text" value="${esc(f.name)}"></label>
+      <div class="field">성별<span class="seg">${['남','여'].map(g => `<button type="button" data-act="fgender" data-v="${g}" aria-pressed="${f.gender===g}">${g}</button>`).join('')}</span><input type="hidden" id="fGender" value="${esc(f.gender||'남')}"></div>
+      <label class="field" for="fSeat">좌석번호<input id="fSeat" type="text" inputmode="numeric" value="${esc(f.seat||'')}" placeholder="예: 30"></label>
+      <label class="field" for="fSchool">학교<input id="fSchool" type="text" value="${esc(f.school)}" placeholder="예: 한빛고"></label>
+      <label class="field" for="fGrade">학년<select id="fGrade"><option value="">선택</option>${GRADES.map(g => `<option ${g===f.grade?'selected':''}>${g}</option>`).join('')}</select></label>
+      <div class="field" id="spFields" ${gen ? 'hidden' : ''}>${multi ? `현재 회차(${terms(edit).length}회차) 이용 주차` : '이용 주차'}<span class="seg">${[1,2,3,4].map(n => `<button type="button" data-act="fweeks" data-v="${n}" aria-pressed="${Number(f.weeks||4)===n}">${n}주</button>`).join('')}</span><input type="hidden" id="fWeeks" value="${f.weeks||4}"></div>
+      <label class="field" for="fStart">${multi ? '현재 회차 시작일' : '시작일 (기본 월요일)'}<input id="fStart" type="date" value="${esc(f.start)}"></label>
+      <p class="sub full" id="fRange" style="margin:0">${rangeText(gen?'general':'sp100', Number(f.weeks||4), f.start)}</p>
+      <label class="field full" for="fMemo">메모<input id="fMemo" type="text" value="${esc(f.memo||'')}" placeholder="예: 수학 집중 관리 요청">${VOICE}</label>
+      ${edit && isSp(edit) ? '<p class="sub full" style="margin:0">기간을 늘리려면 회원 목록의 <b>연장</b>을 쓰세요. 여기서는 현재 회차의 주차·시작일만 고쳐요.</p>' : ''}
+      <div class="full row"><button class="btn primary" type="submit">${edit ? '수정 저장' : '회원 등록'}</button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h3>회원 목록 ${S.members.length}명</h3>
+    ${S.delConfirm ? (() => { const m = S.members.find(x => x.id === S.delConfirm); return m ? `<div class="confirm"><span>${esc(m.name)} 회원을 삭제할까요? 지난 출석 기록은 남아요.</span><button class="btn sm" data-act="delno">취소</button><button class="btn sm danger" data-act="delyes" data-mid="${m.id}">삭제</button></div>` : ''; })() : ''}
+    ${S.extMid ? extPanel() : ''}
+    <div class="slist">${sortedMembers().map(m => `<div class="srow"><span class="nm">${gBadge(m)}${esc(m.name)} ${typeBadge(m)} ${memberStatus(m)} ${isSp(m) ? warnPill(m, termOn(m, S.today) || terms(m).at(-1)) : ''}<small>${[m.seat ? `좌석 ${esc(m.seat)}` : '', [m.school, m.grade].filter(Boolean).map(esc).join(' '), isSp(m) ? `${terms(m).length}회차 · 총 ${terms(m).reduce((a,t) => a + t.weeks, 0)}주 ${md(firstStart(m))}~${md(memberEnd(m))}` : ''].filter(Boolean).join(' · ')}</small></span><span class="row" style="gap:2px">${isSp(m) ? `<button class="btn sm" data-act="extopen" data-mid="${m.id}">연장</button><button class="btn ghost sm" data-act="hist" data-mid="${m.id}" aria-expanded="${S.histMid===m.id}">이력</button>` : ''}<button class="btn ghost sm" data-act="editm" data-mid="${m.id}">수정</button><button class="btn ghost sm" data-act="delm" data-mid="${m.id}">삭제</button></span></div>${S.histMid === m.id ? histTable(m) : ''}`).join('') || '<span class="sub">아직 회원이 없어요.</span>'}</div>
+  </div>`;
+  if (isMem){ el.innerHTML = memHtml; return; }
+  el.innerHTML = `
+  <div class="row between"><div><h2>⚙️ 설정</h2><p class="sub">교시 시간표, 기본 정보, 관리자 PIN을 관리해요. 저장할 때 관리자 로그인이 필요해요.</p></div><button class="btn ghost sm" data-goto="members">회원 등록으로</button></div>
+  <div class="panel">
+    <div class="row between"><h3>교시 시간표</h3><button class="btn sm" data-act="addperiod">교시 추가</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px">${st.periods.map((p,i) => `<div class="prow"><input type="text" id="pl${i}" data-pi="${i}" data-f="label" value="${esc(p.label)}" aria-label="교시 이름"><input type="time" id="ps${i}" data-pi="${i}" data-f="start" value="${p.start}" aria-label="시작"><input type="time" id="pe${i}" data-pi="${i}" data-f="end" value="${p.end}" aria-label="끝"><button class="iconbtn" data-act="delperiod" data-pi="${i}" aria-label="${esc(p.label)} 삭제">✕</button></div>`).join('')}</div>
+    <p class="sub" style="margin:0">${st.periods.map(p => `${p.label} ${dur(p)}분`).join(' · ')}</p>
+  </div>
+  <div class="panel">
+    <h3>기본 정보</h3>
+    <div class="form">
+      <label class="field full" for="orgIn">독서실 이름 (리포트 제목)<input id="orgIn" type="text" value="${esc(st.org)}"></label>
+      <label class="field" for="tgH">목표 시간<input id="tgH" type="number" min="1" value="${st.targetHours||100}"></label>
+      <label class="field" for="tgW">목표 기간(주)<input id="tgW" type="number" min="1" max="8" value="${st.targetWeeks||4}"></label>
+      <label class="field" for="wLim">재등록 불가 경고 횟수<input id="wLim" type="number" min="1" max="20" value="${st.warnLimit||3}"></label>
+    </div>
+    <div><button class="btn primary" data-act="saveinfo">기본 정보 저장</button></div>
+  </div>
+  <div class="panel">
+    <div class="row between"><h3>관리자 PIN</h3>${S.mgr ? `<span class="pill acc">${esc(S.mgr.name)} · ${S.mgr.role==='owner'?'원장':'관리자'}</span>` : ''}</div>
+    ${!mgrs.length ? `<div class="notice warn">아직 관리자가 없어요. <button class="btn sm primary" data-act="login" style="margin-left:6px">원장 계정 만들기</button></div>` : ''}
+    <div class="slist">${mgrs.map(x => `<div class="srow"><span class="nm">${esc(x.name)} <span class="badge ${x.role==='owner'?'sp':''}">${x.role==='owner'?'원장':'관리자'}</span></span>${owner && x.id !== S.mgr.id ? `<button class="btn ghost sm" data-act="delmgr" data-id="${x.id}">삭제</button>` : '<span></span>'}</div>`).join('')}</div>
+    ${owner ? `<form id="mgrForm" class="row"><input id="mgrName" type="text" placeholder="관리자 이름" style="flex:1 1 120px"><input id="mgrPin" type="password" inputmode="numeric" maxlength="8" placeholder="발급할 PIN" autocomplete="new-password" style="flex:0 1 130px"><button class="btn primary" type="submit">PIN 발급</button></form>` : (mgrs.length ? '<p class="sub" style="margin:0">관리자 PIN 발급은 원장님만 할 수 있어요.</p>' : '')}
+    ${S.mgr ? `<form id="myPinForm" class="row"><input id="myPin" type="password" inputmode="numeric" maxlength="8" placeholder="내 새 PIN" autocomplete="new-password" style="flex:0 1 150px"><button class="btn" type="submit">내 PIN 바꾸기</button></form>` : ''}
+    <p class="sub" style="margin:0">PIN은 숫자 4~8자리예요. 같은 기기를 쓰는 학생을 막는 간단한 잠금이라 보안 장치는 아니에요.</p>
+  </div>
+  <div class="panel">
+    <div class="row between"><h3>데이터·계정</h3><span class="pill">${esc((firebase.auth().currentUser||{}).email||'')}</span></div>
+    ${(owner || !S.members.length) ? `<div class="row"><button class="btn" data-act="exportdata">백업 내려받기</button><label class="btn">데이터 가져오기<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+    <p class="sub" style="margin:0">백업 파일(.json)을 가져오면 같은 ID의 기록을 덮어써요. 원장님만 쓸 수 있어요.</p>` : ''}
+    <div class="row"><button class="btn ghost" data-act="devlogout">이 기기 계정 로그아웃</button></div>
+    <p class="sub" style="margin:0">위 관리자 PIN과 별개로, 이 기기가 F-MMS에 연결된 계정이에요. 기기를 바꾸거나 분실했을 때만 로그아웃하세요.</p>
+  </div>`;
+}
+function saveSettings(next){
+  S.settings = next; render();
+  write('config/settings', {org:next.org, periods:next.periods, managers:next.managers||[], targetHours:next.targetHours||100, targetWeeks:next.targetWeeks||4, warnLimit:next.warnLimit||3});
+}
+function updateRange(){
+  const el = document.getElementById('fRange'); if (!el) return;
+  el.textContent = rangeText(document.getElementById('fType').value, Number(document.getElementById('fWeeks').value||4), document.getElementById('fStart').value);
+}
+
+/* ===== 렌더 ===== */
+const TABS = [{id:'members', label:'회원 등록'}, {id:'plan', label:'회원 학습일지 작성'}, {sep:true}, {id:'check', label:'출석 체크'}, {id:'report', label:'학부모 리포트'}];
+const VIEWS = ['members','plan','dash','check','report','settings'];
+function editingIn(view){
+  const a = document.activeElement;
+  return a && view.contains(a) && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && /text|tel|password|number|date|time/.test(a.type)));
+}
+function render(){
+  document.getElementById('orgName').textContent = S.settings.org;
+  const mt = document.getElementById('modeTag');
+  mt.className = 'mode' + (S.live ? '' : ' demo');
+  mt.querySelector('span').textContent = S.live ? (S.readOnly ? '저장 권한 없음' : '실시간 저장') : '연결 중';
+  document.getElementById('whoHost').innerHTML = `<button class="btn sm dashbtn" data-tab="dash" aria-pressed="${S.tab==='dash'}">📊 현황보기</button>` + (S.mgr ? `<span class="who">👤 ${esc(S.mgr.name)}<button data-act="logout">로그아웃</button></span>` : `<button class="btn sm" data-act="login">관리자 로그인</button>`) + `<button class="iconbtn gear" data-tab="settings" aria-label="설정" title="설정" aria-pressed="${S.tab==='settings'}">⚙️</button>`;
+  document.getElementById('tabs').innerHTML = TABS.map(t => t.sep ? '<span class="sep" aria-hidden="true"></span>' : `<button role="tab" data-tab="${t.id}" aria-selected="${S.tab===t.id}">${t.label}</button>`).join('');
+  VIEWS.forEach(id => document.getElementById('v-'+id).hidden = id !== S.tab);
+  const view = document.getElementById('v-'+S.tab);
+  if (!editingIn(view)) ({members:renderSettings, plan:renderPlan, dash:renderDash, check:renderCheck, report:renderReport, settings:renderSettings})[S.tab]();
+}
+function setTab(t){
+  if (S.tab === 'report') saveComment();
+  S.tab = t; S.bulk = null; S.delConfirm = null;
+  try { history.replaceState(null,'','#'+t); } catch(e){}
+  watchRange(); render(); window.scrollTo(0,0);
+}
+
+/* ===== 이벤트 ===== */
+async function copyText(text, el, msg){
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch(e){ if (el){ const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast('글을 선택해 두었어요. 길게 눌러 복사하세요'); }
+}
+const pressIn = (b) => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+document.addEventListener('click', e => {
+  const tb = e.target.closest('button[data-tab]'); if (tb){ setTab(tb.dataset.tab); return; }
+  const g = e.target.closest('[data-goto]'); if (g){ setTab(g.dataset.goto); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.classList.contains('scrim') && e.target !== b) return;
+  const a = b.dataset.act;
+  switch (a){
+    case 'login': requireLogin(() => {}); break;
+    case 'logout': logout(); break;
+    case 'exportdata': exportData().catch(() => toast('백업하지 못했어요')); break;
+    case 'devlogout': deviceLogout(); break;
+    case 'modalclose': modal = null; renderModal(); break;
+    case 'gosend': S.reportWeek = addDays(mondayOf(S.today), -7); S.batch = true; setTab('report'); break;
+    case 'planpick': S.planMid = b.dataset.mid; try{ localStorage.setItem('fc.planMid', S.planMid); }catch(err){} render(); break;
+    case 'pweek': S.planWeek = addDays(S.planWeek, Number(b.dataset.n)); watchRange(); render(); break;
+    case 'via': S.via = b.dataset.v; render(); break;
+    case 'gfilter': S.gfilter = b.dataset.v; S.bulk = null; try{ localStorage.setItem('fc.gfilter', S.gfilter); }catch(err){} render(); break;
+    case 'pcell': {
+      if (S.readOnly) return toast('보기 권한만 있어 바꿀 수 없어요');
+      if (!S.mgr && regWeekFor(S.today) !== S.planWeek) return toast('등록 기간이 지나 관리자만 바꿀 수 있어요');
+      const cur = planVal(b.dataset.date, S.planMid, b.dataset.no);
+      setPlan(b.dataset.date, S.planMid, b.dataset.no, cur === '' ? 'in' : cur === 'in' ? 'part' : '');
+      render(); break;
+    }
+    case 'pday': periods().forEach(p => setPlan(b.dataset.date, S.planMid, p.no, b.dataset.v)); render(); toast(b.dataset.v ? '하루 전체 참석으로 바꿨어요' : '하루를 비웠어요'); break;
+    case 'goplan': S.planMid = b.dataset.mid; S.planWeek = b.dataset.week; setTab('plan'); break;
+    case 'gorep': S.reportMid = b.dataset.mid; S.reportWeek = mondayOf(S.today); S.batch = false; setTab('report'); break;
+    case 'day': S.date = addDays(S.date, Number(b.dataset.n)); S.bulk = null; watchRange(); render(); break;
+    case 'today': S.date = S.today; watchRange(); render(); break;
+    case 'cell': openSheet(b.dataset.date, b.dataset.mid, b.dataset.no); break;
+    case 'closesheet': sheet = null; renderSheet(); break;
+    case 'dset': {
+      const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'st' && sheet.d.st === v) sheet.d.st = ''; else sheet.d[k] = v;
+      sheet.err = ''; renderSheet(); break;
+    }
+    case 'sheetsave': saveSheet(); break;
+    case 'sheetclear': requireLogin(() => { setCheck(sheet.date, sheet.mid, sheet.no, null); sheet = null; renderSheet(); render(); toast('체크를 지웠어요'); }); break;
+    case 'bulk': S.bulk = Number(b.dataset.no); render(); break;
+    case 'bulkno': S.bulk = null; render(); break;
+    case 'bulkyes': requireLogin(() => {
+      const no = S.bulk, list = membersOn(S.date).filter(m => S.gfilter === 'all' || m.gender === S.gfilter).filter(m => planVal(S.date, m.id, no) && !(chk(S.date, m.id, no)||{}).st);
+      list.forEach(m => { const prev = chk(S.date, m.id, no) || {}; setCheck(S.date, m.id, no, {...prev, st:'focus', by:S.mgr.name, at:nowHHMM()}); });
+      S.bulk = null; render(); toast(`${list.length}명을 집중으로 기록했어요`);
+    }); break;
+    case 'rweekset': saveComment(); S.reportWeek = b.dataset.ws; watchRange(); render(); window.scrollTo({top:0}); break;
+    case 'rweek': saveComment(); S.reportWeek = addDays(S.reportWeek, Number(b.dataset.n)); watchRange(); render(); break;
+    case 'ver': saveComment(); S.reportVer = b.dataset.v; try{ localStorage.setItem('fc.reportVer', S.reportVer); }catch(err){} render(); break;
+    case 'batch': saveComment(); S.batch = !S.batch; render(); break;
+    case 'reppick': saveComment(); S.reportMid = b.dataset.mid; S.batch = false; render(); break;
+    case 'copy': { saveComment(); const el = document.getElementById(b.dataset.target); copyText(el.textContent, el, '복사했어요. 카카오톡 플러스친구 대화창에 붙여넣으세요'); break; }
+    case 'copyphone': copyText(b.dataset.v, null, '번호를 복사했어요'); break;
+    case 'sent': requireLogin(() => {
+      saveComment();
+      const mid = b.dataset.mid, cur = S.weekly[schedKey(S.reportWeek, mid)] || {};
+      saveWeekly(S.reportWeek, mid, cur.sent ? {sent:false, sentAt:'', sentBy:''} : {sent:true, sentAt:`${md(S.today)} ${nowHHMM()}`, sentBy:S.mgr.name, ver:S.reportVer});
+      render(); toast(cur.sent ? '발송 표시를 지웠어요' : '발송 완료로 표시했어요');
+    }); break;
+    case 'shuffle': requireLogin(() => {
+      saveComment();
+      const m = S.members.find(x => x.id === b.dataset.mid), i = msgIndex(m, S.reportWeek);
+      saveWeekly(S.reportWeek, m.id, {msgIdx: (i + 1 + (Date.now() % (MESSAGES.length-1))) % MESSAGES.length}); render();
+    }); break;
+    case 'cardopen': saveComment(); openCard(b.dataset.mid); break;
+    case 'cardclose': cardCtx = null; renderCard(); break;
+    case 'cardsave':
+      if (!cardCtx || !cardCtx.blob || !downloads) return;
+      downloads.save({filename: cardCtx.name, data: cardCtx.blob}).then(r => { if (r.status === 'saved') toast('이미지를 저장했어요'); })
+        .catch(err => { if (err && err.code === 'declined') return; toast(err && err.code === 'rate_limited' ? '잠시 후 다시 눌러 주세요' : '저장할 수 없어요. 이미지를 길게 눌러 저장하세요'); });
+      break;
+    case 'cardcopy':
+      if (!cardCtx || !cardCtx.blob) return;
+      try { navigator.clipboard.write([new ClipboardItem({'image/png': cardCtx.blob})]).then(() => toast('이미지를 복사했어요. 카톡 대화창에 붙여넣으세요')).catch(() => toast('이 화면에서는 복사가 안 돼요. 저장·공유를 쓰거나 이미지를 길게 눌러 주세요')); }
+      catch(err){ toast('이 화면에서는 복사가 안 돼요. 저장·공유를 쓰거나 이미지를 길게 눌러 주세요'); }
+      break;
+    case 'ftype': document.getElementById('fType').value = b.dataset.v; pressIn(b); document.getElementById('spFields').hidden = b.dataset.v === 'general'; updateRange(); break;
+    case 'fgender': document.getElementById('fGender').value = b.dataset.v; pressIn(b); break;
+    case 'fweeks': document.getElementById('fWeeks').value = b.dataset.v; pressIn(b); updateRange(); break;
+    case 'extopen': { const m = S.members.find(x => x.id === b.dataset.mid); S.extMid = m.id; S.ext = {weeks:4, start: extDefaultStart(m), memo:''}; renderSettings(); document.getElementById('extPanel').scrollIntoView({block:'center'}); break; }
+    case 'extclose': S.extMid = null; S.ext = null; renderSettings(); break;
+    case 'xweeks': S.ext.weeks = Number(b.dataset.v); S.ext.start = document.getElementById('xStart').value; S.ext.memo = document.getElementById('xMemo').value; renderSettings(); break;
+    case 'extsave': {
+      const m = S.members.find(x => x.id === S.extMid); if (!m) return;
+      S.ext.start = document.getElementById('xStart').value; S.ext.memo = document.getElementById('xMemo').value.trim();
+      if (!S.ext.start) return toast('연장 시작일을 골라 주세요');
+      if (S.ext.start <= memberEnd(m)) return toast(`연장 시작일은 ${md(addDays(memberEnd(m),1))} 이후여야 해요`);
+      const wn = warnCount(m, terms(m).at(-1));
+      if (wn >= warnLimit() && !(S.mgr && S.mgr.role === 'owner')) return toast(`지난 회차 경고 ${wn}회라 재등록할 수 없어요. 원장님만 예외로 연장할 수 있어요`);
+      requireLogin(() => {
+        if (wn >= warnLimit() && S.mgr.role !== 'owner') return toast(`지난 회차 경고 ${wn}회라 재등록할 수 없어요. 원장님만 예외로 연장할 수 있어요`);
+        const x = S.ext, list = terms(m).map(t => ({...t}));
+        list.push({id:'t'+Date.now().toString(36), start:x.start, weeks:x.weeks, kind:'ext', at:`${md(S.today)} ${nowHHMM()}`, by:S.mgr.name, memo:x.memo});
+        saveMemberTerms(m, list); S.extMid = null; S.ext = null; S.histMid = m.id; renderSettings();
+        toast(`${shortName(m)} ${list.length}회차 연장: ${md(x.start)}~${md(addDays(x.start, x.weeks*7-1))}`);
+      });
+      break;
+    }
+    case 'hist': S.histMid = S.histMid === b.dataset.mid ? null : b.dataset.mid; S.undoConfirm = null; renderSettings(); if (S.histMid) loadMemberChecks(S.histMid); break;
+    case 'undoask': S.undoConfirm = b.dataset.mid; renderSettings(); break;
+    case 'undono': S.undoConfirm = null; renderSettings(); break;
+    case 'undoyes': requireLogin(() => { const m = S.members.find(x => x.id === b.dataset.mid); const list = terms(m).slice(0, -1).map(t => ({...t})); saveMemberTerms(m, list); S.undoConfirm = null; renderSettings(); toast('마지막 연장을 취소했어요'); }); break;
+    case 'goext': S.extMid = b.dataset.mid; { const m = S.members.find(x => x.id === b.dataset.mid); S.ext = {weeks:4, start: extDefaultStart(m), memo:''}; } setTab('members'); setTimeout(() => { const p = document.getElementById('extPanel'); if (p) p.scrollIntoView({block:'center'}); }, 50); break;
+    case 'pkind': S.photoKind = b.dataset.v; render(); break;
+    case 'photoview': S.photoView = b.dataset.id; S.photoDel = false; renderPhoto(); break;
+    case 'photoclose': S.photoView = null; renderPhoto(); break;
+    case 'photodel': requireLogin(() => { S.photoDel = true; renderPhoto(); }); break;
+    case 'photodelno': S.photoDel = false; renderPhoto(); break;
+    case 'photodelyes': requireLogin(async () => {
+      const id = S.photoView, p = S.photos[id]; if (!p) return;
+      if (p.assetId && assetsNs){ try { await assetsNs.delete(p.assetId); } catch(e){} }
+      delete S.photos[id]; remove('photos/'+id); S.photoView = null; S.photoDel = false; renderPhoto(); render(); toast('사진을 삭제했어요');
+    }); break;
+    case 'editm': S.editMid = b.dataset.mid; renderSettings(); document.getElementById('memberForm').scrollIntoView({block:'start'}); break;
+    case 'editcancel': S.editMid = null; renderSettings(); break;
+    case 'delm': S.delConfirm = b.dataset.mid; renderSettings(); break;
+    case 'delno': S.delConfirm = null; renderSettings(); break;
+    case 'delyes': requireLogin(() => { const id = b.dataset.mid; S.members = S.members.filter(x => x.id !== id); remove('members/'+id); S.delConfirm = null; if (S.editMid === id) S.editMid = null; renderSettings(); toast('삭제했어요'); }); break;
+    case 'addperiod': requireLogin(() => {
+      const ps = S.settings.periods.slice(), last = ps[ps.length-1], s = last ? toMin(last.end)+10 : 18*60, f = m => `${pad(Math.floor(m/60)%24)}:${pad(m%60)}`;
+      ps.push({no:ps.length+1, label:`${ps.length+1}교시`, start:f(s), end:f(s+50)}); saveSettings({...S.settings, periods:ps});
+    }); break;
+    case 'delperiod': requireLogin(() => { const ps = S.settings.periods.filter((_,i) => i !== Number(b.dataset.pi)).map((p,i) => ({...p, no:i+1})); saveSettings({...S.settings, periods:ps}); }); break;
+    case 'saveinfo': requireLogin(() => {
+      const org = document.getElementById('orgIn').value.trim() || DEFAULT_SETTINGS.org;
+      const th = Math.max(1, Number(document.getElementById('tgH').value)||100), tw = Math.max(1, Number(document.getElementById('tgW').value)||4);
+      const wl = Math.max(1, Number(document.getElementById('wLim').value)||3);
+      document.activeElement && document.activeElement.blur(); saveSettings({...S.settings, org, targetHours:th, targetWeeks:tw, warnLimit:wl}); toast('저장했어요');
+    }); break;
+    case 'delmgr': requireLogin(() => { if (S.mgr.role !== 'owner') return; saveSettings({...S.settings, managers:(S.settings.managers||[]).filter(x => x.id !== b.dataset.id)}); toast('관리자를 삭제했어요'); }); break;
+  }
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = e.target.id;
+  if (id === 'loginForm'){
+    const pin = document.getElementById('loginPin').value.trim(); if (!pin) return;
+    const h = await hashPin(pin), m = (S.settings.managers||[]).find(x => x.pinHash === h);
+    if (m) loginAs(m); else { modal.err = 'PIN이 맞지 않아요. 다시 입력하세요.'; renderModal(); }
+  }
+  if (id === 'setupForm'){
+    const name = document.getElementById('setupName').value.trim(), p1 = document.getElementById('setupPin').value.trim(), p2 = document.getElementById('setupPin2').value.trim();
+    if (!name){ modal.err = '이름을 입력해 주세요.'; return renderModal(); }
+    if (!/^\d{4,8}$/.test(p1)){ modal.err = 'PIN은 숫자 4~8자리로 정해 주세요.'; return renderModal(); }
+    if (p1 !== p2){ modal.err = '두 PIN이 달라요.'; return renderModal(); }
+    const mgr = {id:'g'+Date.now().toString(36), name, role:'owner', pinHash: await hashPin(p1)};
+    saveSettings({...S.settings, managers:[...(S.settings.managers||[]), mgr]}); loginAs(mgr);
+  }
+  if (id === 'mgrForm'){
+    if (!S.mgr || S.mgr.role !== 'owner') return;
+    const name = document.getElementById('mgrName').value.trim(), pin = document.getElementById('mgrPin').value.trim();
+    if (!name) return toast('관리자 이름을 입력해 주세요');
+    if (!/^\d{4,8}$/.test(pin)) return toast('PIN은 숫자 4~8자리로 정해 주세요');
+    const h = await hashPin(pin);
+    if ((S.settings.managers||[]).some(x => x.pinHash === h)) return toast('이미 쓰는 PIN이에요. 다른 번호로 정해 주세요');
+    document.activeElement && document.activeElement.blur();
+    saveSettings({...S.settings, managers:[...(S.settings.managers||[]), {id:'g'+Date.now().toString(36), name, role:'staff', pinHash:h}]});
+    toast(`${name}님 PIN을 발급했어요. 본인에게 직접 알려 주세요`);
+  }
+  if (id === 'myPinForm'){
+    const pin = document.getElementById('myPin').value.trim();
+    if (!/^\d{4,8}$/.test(pin)) return toast('PIN은 숫자 4~8자리로 정해 주세요');
+    const h = await hashPin(pin);
+    if ((S.settings.managers||[]).some(x => x.pinHash === h && x.id !== S.mgr.id)) return toast('다른 관리자가 쓰는 PIN이에요');
+    const managers = S.settings.managers.map(x => x.id === S.mgr.id ? {...x, pinHash:h} : x);
+    S.mgr = {...S.mgr, pinHash:h}; try { sessionStorage.setItem('fc.mgr', `${S.mgr.id}|${h}`); } catch(err){}
+    document.activeElement && document.activeElement.blur(); saveSettings({...S.settings, managers}); toast('PIN을 바꿨어요');
+  }
+  if (id === 'mForm'){
+    const v = k => document.getElementById(k).value.trim();
+    const rec = {type: v('fType'), gender: v('fGender'), name: v('fName'), school: v('fSchool'), grade: v('fGrade'), seat: v('fSeat'), weeks: v('fType') === 'general' ? 0 : Number(v('fWeeks')||4), start: v('fStart') || nextMonday(), memo: v('fMemo')};
+    if (!rec.name) return toast('이름을 입력해 주세요');
+    requireLogin(() => {
+      const mid = S.editMid || ('m' + Date.now().toString(36));
+      const exists = S.members.some(x => x.id === mid), old = S.members.find(x => x.id === mid);
+      if (rec.type !== 'general'){
+        let list;
+        if (old && isSp(old)){ list = terms(old).map(t => ({...t})); list[list.length-1] = {...list.at(-1), weeks: rec.weeks, start: rec.start}; }
+        else list = [{id:'t'+Date.now().toString(36), start: rec.start, weeks: rec.weeks, kind:'new', at:`${md(S.today)} ${nowHHMM()}`, by: S.mgr.name, memo:''}];
+        list.sort((a,b) => a.start < b.start ? -1 : 1);
+        for (let i=1;i<list.length;i++) if (list[i].start <= tEnd(list[i-1])) return toast('회차 기간이 서로 겹쳐요. 시작일을 다시 확인해 주세요');
+        rec.terms = list; rec.start = list[0].start; rec.weeks = list.reduce((a,t) => a + t.weeks, 0);
+      } else rec.terms = [];
+      delete rec.parentPhone; delete rec.studentPhone;
+      S.members = exists ? S.members.map(x => x.id === mid ? {id:mid, ...rec} : x) : [...S.members, {id:mid, ...rec}];
+      write('members/'+mid, rec); S.editMid = null;
+      document.activeElement && document.activeElement.blur(); renderSettings(); toast(exists ? '회원 정보를 고쳤어요' : `${rec.name} 회원을 등록했어요`);
+    });
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'planSearch'){ S.planSearch = t.value; const pos = t.selectionStart; renderPlan(); const n = document.getElementById('planSearch'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} }
+  if (t.dataset.draft && sheet && t.type !== 'checkbox') sheet.d[t.dataset.draft] = t.value;
+  if (t.id === 'cmtIn' && S.mgr){
+    const key = t.dataset.key, m = S.members.find(x => x.id === key.slice(11));
+    const out = document.getElementById('msgOut'); if (out && m) out.textContent = reportText(m, S.reportWeek, S.reportVer, t.value);
+    clearTimeout(cmtTimer); cmtTimer = setTimeout(saveComment, 900);
+  }
+  if (t.id === 'fStart') updateRange();
+  if ((t.id === 'xStart' || t.id === 'xMemo') && S.ext){ S.ext[t.id === 'xStart' ? 'start' : 'memo'] = t.value; const m = S.members.find(x => x.id === S.extMid), el = document.getElementById('xRange'); if (m && el) el.textContent = extRangeText(m, S.ext); }
+});
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'importFile' && e.target.files[0]){ importData(e.target.files[0]); e.target.value = ''; return; }
+  const t = e.target;
+  if (t.dataset.draft === 'phone' && sheet) sheet.d.phone = t.checked;
+  if (t.id === 'photoIn'){ const files = [...t.files]; t.value = ''; uploadPhotos(files); }
+  if (t.dataset.pi != null && t.dataset.f){
+    requireLogin(() => { const ps = S.settings.periods.map(p => ({...p})); ps[Number(t.dataset.pi)][t.dataset.f] = t.value; saveSettings({...S.settings, periods:ps}); });
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ if (S.photoView){ S.photoView = null; renderPhoto(); } else if (modal){ modal = null; renderModal(); } else if (cardCtx){ cardCtx = null; renderCard(); } else if (sheet){ sheet = null; renderSheet(); } }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mrow')){ e.preventDefault(); e.target.click(); }
+});
+
+const h0 = (location.hash||'').slice(1);
+if (VIEWS.includes(h0)) S.tab = h0;
+setInterval(() => { const t = ymd(new Date()); if (t !== S.today) S.today = t; if (!sheet && !modal && !cardCtx) render(); }, 60000);
+init();
+})();
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+
+</body></html>

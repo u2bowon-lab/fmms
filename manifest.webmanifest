@@ -1,0 +1,17 @@
+{
+  "name": "F-MMS 퍼스트클래스 독서실 회원관리",
+  "short_name": "F-MMS",
+  "description": "퍼스트클래스 독서실 회원관리 시스템",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F2F4F7",
+  "theme_color": "#233F6B",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
